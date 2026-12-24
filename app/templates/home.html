@@ -5,7 +5,7 @@
   <div class="hero-copy">
     <p class="eyebrow">Everything, delivered · Cairo</p>
     <h1>Everything you need,<br><em>nothing you don't.</em></h1>
-    <p class="lede">{{ product_total }} products across {{ categories|length }} departments: electronics, groceries,
+    <p class="lede">{{ product_total|num }} products across {{ categories|length }} departments: electronics, groceries,
       clothing, books, tools, beauty and more. Invented catalogue, real storefront behaviour — and no payment step
       anywhere in it.</p>
     <div class="hero-actions">
@@ -13,7 +13,7 @@
       <a class="btn ghost" href="/search?q=&sort=popular">Browse bestsellers</a>
     </div>
     <dl class="hero-stats">
-      <div><dt>{{ product_total }}</dt><dd>products</dd></div>
+      <div><dt>{{ product_total|num }}</dt><dd>products</dd></div>
       <div><dt>{{ categories|length }}</dt><dd>departments</dd></div>
       <div><dt>0</dt><dd>payment fields</dd></div>
     </dl>

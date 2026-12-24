@@ -22,7 +22,7 @@
     <form class="search" action="/search" method="get" role="search">
       <label class="sr" for="q">Search products</label>
       <input id="q" type="search" name="q" value="{{ search_query or '' }}"
-             placeholder="Search {{ product_total }} products" autocomplete="off"
+             placeholder="Search {{ product_total|num }} products" autocomplete="off"
              data-suggest aria-describedby="search-hint">
       <span id="search-hint" class="sr">Results update on submit</span>
       <button type="submit">Search</button>
@@ -59,7 +59,7 @@
     <div>
       <p class="foot-brand">Marzouk<span class="dot">.</span></p>
       <p class="muted">A demo storefront built as a portfolio project: FastAPI, Jinja2 and one SQLite file.
-      {{ product_total }} products across {{ categories|length }} departments. Every brand, product name,
+      {{ product_total|num }} products across {{ categories|length }} departments. Every brand, product name,
       description and image is generated demo data, not a real catalogue.</p>
     </div>
     <div>

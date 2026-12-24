@@ -68,6 +68,7 @@ def stars(rating: float) -> str:
 templates.env.filters["money"] = money
 templates.env.filters["short_date"] = short_date
 templates.env.filters["stars"] = stars
+templates.env.filters["num"] = lambda value: f"{int(value):,}"
 templates.env.globals["app_name"] = APP_NAME
 templates.env.globals["statuses"] = ORDER_STATUSES
 

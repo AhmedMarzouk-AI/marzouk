@@ -7,7 +7,7 @@
     <p class="eyebrow">Department</p>
     <h1>{{ heading }}</h1>
     <p class="lede">{{ blurb }}</p>
-    <p class="shop-meta">{{ category.product_count }} products · {{ shelves|length }} shelves ·
+    <p class="shop-meta">{{ category.product_count|num }} products · {{ shelves|length }} shelves ·
       from {{ results.facets.price.lo|money if results.facets.price else '—' }}</p>
   </div>
   <img class="shop-banner" src="{{ banner }}" alt="" width="480" height="128" decoding="async">
@@ -132,7 +132,7 @@
     {% else %}
       <div class="empty">
         <h2>Nothing matched that</h2>
-        <p>Try a broader word, or clear the filters. The catalogue has {{ product_total }} products across
+        <p>Try a broader word, or clear the filters. The catalogue has {{ product_total|num }} products across
           {{ categories|length }} departments.</p>
         <a class="btn" href="/">Back to the front page</a>
       </div>
