@@ -26,8 +26,8 @@ NOUN_OBJECTS: dict[str, str] = {
     "Cable Organiser Set": "cable",
     # home
     "Accent Chair": "chair", "Bookshelf": "shelf", "Side Table": "table", "Bench": "chair",
-    "Bed Frame": "table",
-    "Duvet Set": "basket", "Sheet Set": "basket", "Pillow Pair": "basket", "Throw Blanket": "basket",
+    "Bed Frame": "bed",
+    "Duvet Set": "bedding", "Sheet Set": "bedding", "Pillow Pair": "bedding", "Throw Blanket": "bedding",
     "Wall Mirror": "mirror", "Ceramic Vase": "vase", "Picture Frame": "frame", "Wall Clock": "clock",
     "Storage Basket": "basket", "Shoe Rack": "shelf", "Wardrobe Organiser": "basket",
     "Under-Bed Box": "box",
@@ -61,7 +61,7 @@ NOUN_OBJECTS: dict[str, str] = {
     "Helmet": "helmet", "Bike Light Set": "lamp", "Floor Pump": "charger", "Saddle Bag": "bag",
     "Chain Lock": "wheel",
     "Yoga Mat": "mat", "Cork Block": "blocks", "Cotton Strap": "mat", "Bolster": "mat",
-    "Camping Chair": "chair", "Headlamp": "lamp", "Dry Bag": "bag", "Trekking Poles": "trowel",
+    "Camping Chair": "chair", "Headlamp": "lamp", "Dry Bag": "bag", "Trekking Poles": "poles",
     # toys
     "Brick Set": "blocks", "Magnetic Tiles": "blocks", "Wooden Blocks": "blocks", "Model Kit": "toolbox",
     "Jigsaw Puzzle": "puzzle", "Wooden Puzzle": "puzzle", "3D Puzzle": "puzzle",
@@ -135,14 +135,14 @@ NOUN_OBJECTS.update({
     # electronics
     "Turntable": "electronics", "Radio": "speaker", "Bone-Conduction Headphones": "headphones",
     "Desk Microphone": "electronics", "Wireless Charger": "charger", "Tablet Keyboard Case": "phone",
-    "SIM Ejector Kit": "electronics", "Webcam": "camera", "Laptop Stand": "electronics",
+    "SIM Ejector Kit": "electronics", "Webcam": "webcam", "Laptop Stand": "electronics",
     "External SSD": "electronics", "Trackball": "electronics", "Camera Bag": "bag",
     "ND Filter Set": "electronics", "Remote Shutter": "electronics", "Light Panel": "lamp",
     "Watch Strap": "watch", "Sleep Tracker": "watch", "Chest Strap": "watch", "USB-C Hub": "electronics",
     "MagSafe Puck": "charger", "Travel Adapter": "charger", "Cable Clips": "cable",
     # home
     "Dining Chair": "chair", "Console Table": "table", "Ottoman": "chair", "Coat Stand": "shelf",
-    "Mattress Protector": "basket", "Bed Runner": "basket", "Pillowcase Pair": "basket",
+    "Mattress Protector": "bedding", "Bed Runner": "bedding", "Pillowcase Pair": "bedding",
     "Candle Holder": "vase", "Bookends": "bookstack", "Wall Hooks": "screws", "Plant Stand": "shelf",
     "Drawer Divider": "box", "Laundry Hamper": "basket", "Jewellery Tray": "basket",
     "Floor Lamp": "lamp", "Reading Light": "lamp", "Clip Lamp": "lamp",
