@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .imaging import choose_object
 from .noun_objects import NOUN_OBJECTS
-from .specs_data import OBJECT_SPECS
+from .specs_data import OBJECT_BULLETS, OBJECT_PRICE, OBJECT_SPECS
 from .catalogue_data import CATEGORIES, COUNTS, EXTRA_BRANDS, EXTRA_NOUNS
 
 MASTER_SEED = 20261224
@@ -208,16 +208,27 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
         display = f"{brand} {modifier} {noun}{model}"
 
     sku = f"MZ-{cat['slug'][:2].upper()}{sub['name'][:2].upper()}-{index:04d}{rng.randint(10, 99)}"
-    price = _round_price(int(_price(rng, sub["price"]) * tier))
+
+    # What the thing is decides what it costs. A subcategory band is shared by
+    # nouns that sit at very different prices ("Cameras" covers a body and a
+    # camera bag), so an object type with its own band uses it and the brand
+    # tier only nudges the result.
+    object_type = NOUN_OBJECTS.get(noun) or choose_object(display, sub["name"], cat["slug"])
+    if object_type in OBJECT_PRICE:
+        band = OBJECT_PRICE[object_type]
+        premium = 0.9 + 0.2 * (tier - 0.85) / 0.9
+        price = _round_price(int(_price(rng, band) * premium))
+    else:
+        price = _round_price(int(_price(rng, sub["price"]) * tier))
     on_sale = rng.random() < 0.28
     compare_at = _round_price(int(price * rng.uniform(1.12, 1.45))) if on_sale else None
 
-    features = rng.sample(sub["features"], k=min(len(sub["features"]), rng.randint(4, 6)))
+    # Bullets and specs come from the object type, not the subcategory: a camera
+    # bag and a camera share a shelf, and they share neither bullets nor specs.
+    feature_pool = OBJECT_BULLETS.get(object_type) or sub["features"]
+    features = rng.sample(feature_pool, k=min(len(feature_pool), rng.randint(4, 6)))
     bullets = [_title_case_feature(f) for f in features]
 
-    # Specs come from the object type, not the subcategory: a slow cooker and a
-    # toaster share a shelf, and they do not share a capacity.
-    object_type = NOUN_OBJECTS.get(noun) or choose_object(display, sub["name"], cat["slug"])
     vocabulary = OBJECT_SPECS.get(object_type, sub["specs"])
     specs: dict[str, str] = {}
     for key, options in vocabulary.items():

@@ -250,4 +250,4 @@ def test_single_variant_product_keeps_its_buy_box(client):
     assert "That combination is not available" not in body
     assert "data-stock-line" in body
     assert "In stock" in body or "left" in body
-    assert '<button class="btn full" type="submit" >Add to basket</button>' in body
+    assert re.search(r'<button class="btn full" type="submit"(?![^>]*disabled)', body)

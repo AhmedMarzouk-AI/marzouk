@@ -234,14 +234,26 @@ def product_page(request: Request, slug: str):
     for variant in product["variants"]:
         for axis, value in variant["options"].items():
             bucket = variant_options.setdefault(axis, [])
-            if all(item["value"] != value for item in bucket):
+            seen = next((item for item in bucket if item["value"] == value), None)
+            if seen is None:
                 bucket.append({"value": value, "in_stock": variant["stock"] > 0})
+            elif variant["stock"] > 0:
+                # An option is buyable if any variant carrying it is in stock.
+                # Taking the flag from the first variant that mentions the value
+                # greyed out colours and sizes that were on the shelf.
+                seen["in_stock"] = True
+    # The page has to open on a combination a shopper can actually buy: the
+    # variant picker starts from these values, and a default that lands on a
+    # sold-out or non-existent combination disables Add to basket on load.
+    default_variant = next((v for v in product["variants"] if v["stock"] > 0),
+                           product["variants"][0] if product["variants"] else None)
     import json as _json
     also = catalogue.co_purchased(product["id"], limit=4)
     similar = catalogue.similar_products(product, limit=4)
     seen = [p for p in catalogue.by_ids(recent_ids(request)) if p["id"] != product["id"]][:4]
     response = render(request, "product.html", title=f"{product['title']} — Marzouk",
-                      product=product, also_bought=also, similar=similar, recently_viewed=seen,
+                      product=product, default_variant=default_variant,
+                      also_bought=also, similar=similar, recently_viewed=seen,
                       category=catalogue.category_by_slug(product["category"]),
                       variant_options=variant_options,
                       variants_json=_json.dumps([{"id": v["id"], "options": v["options"],

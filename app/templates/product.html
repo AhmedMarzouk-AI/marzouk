@@ -24,7 +24,7 @@
       <span class="muted small">· {{ product.sku }}</span>
     </p>
     <p class="pdp-price">
-      <span class="price" data-price>{{ product.price|money }}</span>
+      <span class="price" data-price>{{ (default_variant.price if default_variant else product.price)|money }}</span>
       {% if product.compare_at %}<s class="was">{{ product.compare_at|money }}</s>
         <span class="save">Save {{ ((1 - product.price / product.compare_at) * 100)|round|int }}%</span>{% endif %}
     </p>
@@ -33,14 +33,16 @@
     <form action="/cart/add" method="post" class="buy-form" data-variant-form>
       <input type="hidden" name="product_id" value="{{ product.id }}">
       <input type="hidden" name="variant_id" data-variant-input
-             value="{{ product.variants[0].id if product.variants else '' }}">
+             value="{{ default_variant.id if default_variant else '' }}">
       <input type="hidden" name="next" value="/p/{{ product.slug }}">
       {% for axis, options in variant_options.items() %}
         <label class="axis">
           <span>{{ axis }}</span>
           <select data-axis="{{ axis }}">
             {% for option in options %}
-              <option value="{{ option.value }}" {% if not option.in_stock %}disabled{% endif %}>
+              <option value="{{ option.value }}"
+                {%- if default_variant and default_variant.options.get(axis) == option.value %} selected{% endif %}
+                {%- if not option.in_stock %} disabled{% endif %}>
                 {{ option.value }}{% if not option.in_stock %} — sold out{% endif %}
               </option>
             {% endfor %}
@@ -54,11 +56,13 @@
         </select>
       </label>
       <p class="stock-line" data-stock-line>
-        {% if product.stock > 5 %}In stock — ships in {{ product.ships_in_days }} day{{ 's' if product.ships_in_days > 1 else '' }}
-        {% elif product.stock > 0 %}Only {{ product.stock }} left
+        {% set opening = default_variant.stock if default_variant else product.stock %}
+        {% if opening > 5 %}In stock — ships in {{ product.ships_in_days }} day{{ 's' if product.ships_in_days > 1 else '' }}
+        {% elif opening > 0 %}Only {{ opening }} left
         {% else %}Out of stock{% endif %}
       </p>
-      <button class="btn full" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>Add to basket</button>
+      <button class="btn full" type="submit"
+              {%- if (default_variant.stock if default_variant else product.stock) <= 0 %} disabled{% endif %}>Add to basket</button>
     </form>
 
     <ul class="pdp-points">
