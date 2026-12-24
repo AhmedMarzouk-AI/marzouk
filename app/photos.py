@@ -30,7 +30,7 @@ FULL = 800
 # Bump when the files behind a key change: the photo route is served as
 # immutable, so a browser that already holds /media/p/kettle-1.webp would keep
 # the old picture for a week without this.
-VERSION = "3"
+VERSION = "5"
 
 
 def _key(sku: str) -> str | None:
