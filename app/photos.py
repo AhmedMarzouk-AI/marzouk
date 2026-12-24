@@ -27,6 +27,11 @@ BANNERS: dict[str, str] = _INDEX["banners"]
 GRID = 400
 FULL = 800
 
+# Bump when the files behind a key change: the photo route is served as
+# immutable, so a browser that already holds /media/p/kettle-1.webp would keep
+# the old picture for a week without this.
+VERSION = "2"
+
 
 def photo_url(sku: str, size: int = GRID) -> str:
     """The URL of the licensed photograph for this SKU.
@@ -38,7 +43,7 @@ def photo_url(sku: str, size: int = GRID) -> str:
     if not key:
         return f"/media/product/{sku}.svg"
     suffix = "" if size >= FULL else f"-{size}"
-    return f"/media/p/{key}{suffix}.webp"
+    return f"/media/p/{key}{suffix}.webp?v={VERSION}"
 
 
 def banner_url(slug: str, size: int = 1200) -> str | None:
@@ -47,4 +52,4 @@ def banner_url(slug: str, size: int = 1200) -> str | None:
     if not key:
         return None
     suffix = "" if size >= 1200 else f"-{size}"
-    return f"/media/b/{key}{suffix}.webp"
+    return f"/media/b/{key}{suffix}.webp?v={VERSION}"
