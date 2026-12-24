@@ -18,6 +18,7 @@ from .search import normalise_document
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB = BASE_DIR / "data" / "marzouk.db"
 SEED_FILE = BASE_DIR / "data" / "seed.json"
+ORDERS_SEED_FILE = BASE_DIR / "data" / "orders_seed.json"
 
 _local = threading.local()
 _db_path: Path = Path(os.environ.get("MARZOUK_DB", DEFAULT_DB))
@@ -238,6 +239,7 @@ def init_db(force: bool = False) -> dict:
         conn.commit()
     if not is_seeded():
         load_seed(conn)
+        load_orders(conn)
     seed_promos(conn)
     seed_admin(conn)
     return stats()
@@ -307,6 +309,38 @@ def load_seed(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM search_terms")
     conn.executemany("INSERT OR REPLACE INTO search_terms(term,df) VALUES (?,?)",
                      [(t, df) for t, df in term_df.items() if len(t) > 1])
+    conn.commit()
+
+
+def load_orders(conn: sqlite3.Connection) -> None:
+    """Seeded order history: the training data behind the recommendations."""
+    if not ORDERS_SEED_FILE.exists():
+        return
+    if conn.execute("SELECT 1 FROM orders LIMIT 1").fetchone():
+        return
+    data = json.loads(ORDERS_SEED_FILE.read_text(encoding="utf-8"))
+    sku_to_id = {row["sku"]: row["id"] for row in conn.execute("SELECT id, sku FROM products")}
+    for order in data["orders"]:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO orders(number,user_id,email,name,phone,address1,address2,city,"
+            "region,postcode,country,shipping_method,note,subtotal,shipping,discount,total,promo,"
+            "status,created) VALUES (?,NULL,?,?,?,?,'',?,?,'','Egypt',?,'',?,?,0,?,'',?,?)",
+            (order["number"], order["email"], order["name"], order["phone"], order["address1"],
+             order["city"], order["region"], order["shipping_method"], order["subtotal"],
+             order["shipping"], order["total"], order["status"], order["created"]),
+        )
+        order_id = cur.lastrowid
+        for item in order["items"]:
+            product_id = sku_to_id.get(item["sku"])
+            if not product_id:
+                continue
+            conn.execute(
+                "INSERT INTO order_items(order_id,product_id,variant_id,sku,title,slug,options,"
+                "unit_price,qty,line_total) "
+                "SELECT ?, id, NULL, sku, title, slug, '', ?, ?, ? FROM products WHERE id=?",
+                (order_id, item["price"] * 100, item["qty"], item["price"] * 100 * item["qty"],
+                 product_id),
+            )
     conn.commit()
 
 

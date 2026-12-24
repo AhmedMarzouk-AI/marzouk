@@ -55,6 +55,14 @@ def category_by_slug(slug: str) -> dict | None:
     return None
 
 
+def shelves(category: str) -> list[dict]:
+    """Subcategories with counts, for the department page's shelf chips."""
+    rows = db.query(
+        "SELECT subcategory AS name, COUNT(*) AS count FROM products WHERE category=? "
+        "GROUP BY subcategory ORDER BY count DESC", (category,))
+    return [dict(r) for r in rows]
+
+
 def brands_for(category: str | None = None) -> list[str]:
     if category:
         rows = db.query(
@@ -148,7 +156,14 @@ def search_products(q: str = "", category: str | None = None, subcategory: str |
         return row["n"] if row else 0
 
     if sort == "relevance":
-        order_sql = "rank ASC, p.popularity DESC" if match else "p.popularity DESC, p.rating DESC"
+        # In stock and well rated first: a shopper should not have to dig past
+        # sold-out or badly reviewed items to find something they can buy.
+        if match:
+            order_sql = ("(rank + CASE WHEN p.stock <= 0 THEN 1.5 ELSE 0 END "
+                         "- (p.rating - 4.2) * 0.25) ASC, p.popularity DESC")
+        else:
+            order_sql = ("(CASE WHEN p.stock <= 0 THEN 1 ELSE 0 END) ASC, "
+                         "p.popularity DESC, p.rating DESC")
     else:
         order_sql = ORDER_SQL.get(sort, "p.popularity DESC")
 
@@ -298,3 +313,69 @@ def admin_overview() -> dict:
     recent = db.query("SELECT * FROM orders ORDER BY id DESC LIMIT 8")
     return {"orders": stats["orders"], "revenue": stats["revenue"], "pending": stats["pending"] or 0,
             "low_stock": low["n"], "recent": recent, "catalogue": db.stats()}
+
+
+# ---------------------------------------------------------------------------
+# Recommendations: co-purchase from the order history, similarity by shelf and
+# price, and recently viewed from a signed cookie.
+
+
+def co_purchased(product_id: int, limit: int = 6) -> list[dict]:
+    """Products that appear in the same baskets as this one, most often first."""
+    rows = db.query(
+        "SELECT oi2.product_id AS id, COUNT(*) AS together "
+        "FROM order_items oi1 "
+        "JOIN order_items oi2 ON oi2.order_id = oi1.order_id AND oi2.product_id != oi1.product_id "
+        "WHERE oi1.product_id = ? "
+        "GROUP BY oi2.product_id ORDER BY together DESC, oi2.product_id LIMIT ?",
+        (product_id, limit * 3),
+    )
+    if not rows:
+        return []
+    ids = [r["id"] for r in rows]
+    counts = {r["id"]: r["together"] for r in rows}
+    placeholders = ",".join("?" * len(ids))
+    products = db.query(f"SELECT * FROM products WHERE id IN ({placeholders})", tuple(ids))
+    out = []
+    for row in products:
+        item = _product(row)
+        item["also_bought"] = counts[row["id"]]
+        out.append(item)
+    out.sort(key=lambda p: (p["stock"] <= 0, -p["also_bought"], -p["rating"]))
+    return out[:limit]
+
+
+def similar_products(product: dict, limit: int = 6) -> list[dict]:
+    """Same department, close in price, best rated first."""
+    low = int(product["price"] * 0.6)
+    high = int(product["price"] * 1.6)
+    rows = db.query(
+        "SELECT * FROM products WHERE category = ? AND id != ? AND price BETWEEN ? AND ? "
+        "ORDER BY ABS(price - ?) ASC, rating DESC, reviews DESC LIMIT ?",
+        (product["category"], product["id"], low, high, product["price"], limit * 2),
+    )
+    items = [_product(r) for r in rows]
+    items.sort(key=lambda p: (p["stock"] <= 0, -p["rating"]))
+    return items[:limit]
+
+
+def by_ids(ids: list[int]) -> list[dict]:
+    """Products in the order given, skipping anything retired."""
+    if not ids:
+        return []
+    placeholders = ",".join("?" * len(ids))
+    rows = db.query(f"SELECT * FROM products WHERE id IN ({placeholders})", tuple(ids))
+    found = {row["id"]: _product(row) for row in rows}
+    return [found[i] for i in ids if i in found]
+
+
+def popular_in(category: str | None = None, limit: int = 8) -> list[dict]:
+    if category:
+        rows = db.query(
+            "SELECT * FROM products WHERE category=? AND stock > 0 "
+            "ORDER BY reviews DESC, rating DESC LIMIT ?", (category, limit))
+    else:
+        rows = db.query(
+            "SELECT * FROM products WHERE stock > 0 ORDER BY reviews DESC, rating DESC LIMIT ?",
+            (limit,))
+    return [_product(r) for r in rows]

@@ -117,7 +117,9 @@
   </div>
 </section>
 
-{{ m.rail("You may also like", related, "/c/" ~ product.category, "More " ~ (category.name|lower if category else "products")) }}
+{% if also_bought %}{{ m.rail("Customers also bought", also_bought) }}{% endif %}
+{{ m.rail("Similar in " ~ (category.name if category else "the shop"), similar, "/c/" ~ product.category, "Shop the department") }}
+{% if recently_viewed %}{{ m.rail("Recently viewed", recently_viewed) }}{% endif %}
 
 <script type="application/json" data-variants>{{ variants_json|safe }}</script>
 {% endblock %}

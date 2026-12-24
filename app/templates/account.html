@@ -23,7 +23,10 @@
       <td>{{ order.created|short_date }}</td>
       <td>{{ order.total|money }}</td>
       <td><span class="badge-status status-{{ order.status }}">{{ order.status }}</span></td>
-      <td><a href="/account/orders/{{ order.number }}">View</a></td>
+      <td><a href="/account/orders/{{ order.number }}">View</a>
+        <form action="/order/{{ order.number }}/reorder" method="post" class="inline">
+          <button class="linkish" type="submit">Buy again</button>
+        </form></td>
     </tr>
   {% endfor %}
   </tbody>

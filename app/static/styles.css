@@ -373,3 +373,92 @@ code { font-family: var(--mono); font-size: .86em; background: #f0e8db; padding:
   .cart-table td { display: block; border: 0; padding: 4px 0; }
   .cart-table tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
 }
+
+/* ==========================================================================
+   Round two: shop-shaped pages, tighter type, a consistent product card
+   ========================================================================== */
+
+body { font-size: 16.5px; line-height: 1.6; }
+h1 { letter-spacing: -.028em; }
+h2 { letter-spacing: -.02em; }
+main { padding: 26px 24px 72px; }
+
+.shop-head {
+  display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center;
+  padding: 10px 0 22px; border-bottom: 1px solid var(--line); margin-bottom: 0;
+}
+.shop-head h1 { margin-bottom: .18em; }
+.shop-head .lede { margin-bottom: .5em; }
+.shop-meta { font-size: .82rem; letter-spacing: .04em; color: var(--muted); margin: 0; }
+.shop-banner { width: 420px; max-width: 100%; border-radius: var(--radius); }
+
+.shelves {
+  display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 18px; scrollbar-width: none;
+  border-bottom: 1px solid var(--line); margin-bottom: 26px;
+}
+.shelves::-webkit-scrollbar { display: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font-size: .86rem; background: var(--card); color: var(--ink-soft);
+}
+.chip span { color: var(--muted); font-size: .76rem; }
+.chip:hover { border-color: var(--ink); color: var(--ink); }
+.chip.active { background: var(--ink); border-color: var(--ink); color: #f7f1e7; }
+.chip.active span { color: #c9bda9; }
+
+.rail.compact { margin-bottom: 34px; }
+.rail.compact .grid { grid-template-columns: repeat(4, 1fr); }
+
+.results-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--line);
+}
+.results-bar p { margin: 0; }
+.sort-inline { display: flex; align-items: center; gap: 8px; }
+.sort-inline label { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+.sort-inline select { width: auto; min-width: 190px; height: 38px; padding: 0 34px 0 12px; }
+
+.notice.spell { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.spell-mark {
+  font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #7a5212;
+  background: #f6e2b8; padding: 2px 8px; border-radius: 999px;
+}
+
+.grid { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fill, minmax(226px, 1fr)); }
+.card { border-radius: 16px; }
+.card-art { border-bottom: 1px solid var(--line); }
+.card-art img { transition: transform .35s ease; }
+.card:hover .card-art img { transform: scale(1.02); }
+.card-body { padding: 14px 16px 16px; gap: 5px; }
+.card-brand { font-size: .68rem; letter-spacing: .12em; }
+.card-title { font-size: .95rem; line-height: 1.4; min-height: 2.7em; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-rating .stars { font-size: .8rem; }
+.price { font-size: 1.22rem; letter-spacing: -.01em; }
+.card .btn, .card .btn.ghost { width: 100%; margin-top: 8px; }
+
+.filters { padding: 16px; }
+.filters legend { font-size: .7rem; }
+.check { font-size: .85rem; padding: 3px 0; }
+
+.pdp { gap: 44px; }
+.pdp-buy h1 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+.pdp-price .price { font-size: 2.1rem; }
+.pdp-points li { font-size: .9rem; }
+.reviews-body { grid-template-columns: 220px 1fr; }
+
+@media (max-width: 1080px) {
+  .shop-head { grid-template-columns: 1fr; }
+  .shop-banner { width: 100%; }
+  .rail.compact .grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .grid, .grid-4 { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .card-body { padding: 11px 12px 13px; }
+  .card-title { font-size: .86rem; min-height: 2.8em; }
+  .price { font-size: 1.05rem; }
+  .results-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .sort-inline select { min-width: 0; width: 100%; }
+}

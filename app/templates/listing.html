@@ -1,30 +1,42 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block main %}
-{% if banner %}
-<section class="cat-head" style="--hue: {{ category.hue }}">
-  <div>
+{% if category %}
+<section class="shop-head" style="--hue: {{ category.hue }}">
+  <div class="shop-head-text">
     <p class="eyebrow">Department</p>
     <h1>{{ heading }}</h1>
     <p class="lede">{{ blurb }}</p>
+    <p class="shop-meta">{{ category.product_count }} products · {{ shelves|length }} shelves ·
+      from {{ results.facets.price.lo|money if results.facets.price else '—' }}</p>
   </div>
-  <img class="cat-banner" src="{{ banner }}" alt="" width="480" height="128" decoding="async">
+  <img class="shop-banner" src="{{ banner }}" alt="" width="480" height="128" decoding="async">
 </section>
+
+<nav class="shelves" aria-label="Shelves in {{ heading }}">
+  <a href="/c/{{ category.slug }}" class="chip {% if not active_shelf %}active{% endif %}">Everything</a>
+  {% for shelf in shelves %}
+    <a href="/c/{{ category.slug }}?sub={{ shelf.name|urlencode }}"
+       class="chip {% if active_shelf == shelf.name %}active{% endif %}">{{ shelf.name }}
+      <span>{{ shelf.count }}</span></a>
+  {% endfor %}
+</nav>
+
 {% else %}
 <section class="list-head">
   <h1>{{ heading }}</h1>
-  <p class="muted">
-    {{ results.total }} products
-    {% if results.elapsed_ms %}· search took {{ results.elapsed_ms }} ms{% endif %}
-  </p>
+  <p class="muted">{{ results.total }} products
+    {% if results.elapsed_ms %}· searched in {{ results.elapsed_ms }} ms{% endif %}</p>
 </section>
 {% endif %}
 
 {% if results.suggestion %}
-<p class="notice">No exact match for “{{ results.query }}”. Showing results for
-  <strong>{{ results.suggestion }}</strong>. <a href="/search?q={{ results.query|urlencode }}">Search the original words</a>.</p>
+<p class="notice spell"><span class="spell-mark">Did you mean</span>
+  <a href="/search?q={{ results.suggestion|urlencode }}">{{ results.suggestion }}</a>?
+  Showing matches for <strong>{{ results.suggestion }}</strong>.
+  <a href="/search?q={{ results.query|urlencode }}">Search “{{ results.query }}” instead</a>.</p>
 {% elif results.relaxed %}
-<p class="notice">No product matched every word, so these are the closest matches. Try fewer words for a tighter list.</p>
+<p class="notice">No product matched every word, so these are the closest matches. Fewer words gives a tighter list.</p>
 {% endif %}
 
 <div class="listing">
@@ -32,6 +44,7 @@
     <form method="get" action="{{ base_url }}">
       {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
       {% if request.query_params.get('category') %}<input type="hidden" name="category" value="{{ request.query_params.get('category') }}">{% endif %}
+      {% if active_shelf %}<input type="hidden" name="sub" value="{{ active_shelf }}">{% endif %}
       <fieldset>
         <legend>Department</legend>
         {% for row in results.facets.categories %}
@@ -87,6 +100,24 @@
   </aside>
 
   <section class="results">
+    <div class="results-bar">
+      <p class="muted small">{{ results.total }} product{{ 's' if results.total != 1 else '' }}
+        {% if results.query %}for “{{ results.query }}”{% endif %}</p>
+      <form method="get" action="{{ base_url }}" class="sort-inline">
+        {% for key, value in request.query_params.multi_items() %}
+          {% if key != 'sort' and key != 'page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}
+        {% endfor %}
+        <label>Sort
+          <select name="sort" onchange="this.form.submit()">
+            {% for key, label in sorts.items() %}
+              <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <noscript><button class="btn small" type="submit">Go</button></noscript>
+      </form>
+    </div>
+
     {% if results.products %}
       <div class="grid grid-4">
         {% for p in results.products %}{{ m.product_card(p) }}{% endfor %}

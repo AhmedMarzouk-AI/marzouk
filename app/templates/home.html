@@ -37,6 +37,9 @@
   {% endfor %}
 </section>
 
+{% if rails.for_you %}
+  {{ m.rail("Because you looked at " ~ rails.seen[0].title, rails.for_you) }}
+{% endif %}
 {{ m.rail("Today's deals", rails.deals, "/search?on_sale=1&sort=price_asc", "All reductions") }}
 {{ m.rail("Bestsellers", rails.bestsellers, "/search?sort=popular", "Most reviewed") }}
 {{ m.rail("New arrivals", rails.new, "/search?sort=newest", "Latest") }}

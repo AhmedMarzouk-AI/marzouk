@@ -130,6 +130,22 @@ def promo_from_cookie(request: Request) -> dict | None:
     return cart_mod.find_promo(code) if code else None
 
 
+RECENT_COOKIE = "mz_rv"
+
+
+def recent_ids(request: Request) -> list[int]:
+    raw = security.unsign(request.cookies.get(RECENT_COOKIE) or "")
+    if not raw:
+        return []
+    return [int(part) for part in raw.split(",") if part.isdigit()][:12]
+
+
+def remember_view(request: Request, product_id: int) -> list[int]:
+    ids = [i for i in recent_ids(request) if i != product_id]
+    ids.insert(0, product_id)
+    return ids[:12]
+
+
 def promo_cookie(code: str) -> str:
     return security.sign(code)
 
@@ -147,7 +163,18 @@ def safe_next(value: str | None, default: str = "/") -> str:
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    return render(request, "home.html", rails=catalogue.home_rails(),
+    rails = catalogue.home_rails()
+    seen = catalogue.by_ids(recent_ids(request))
+    if seen:
+        picks: list[dict] = []
+        seen_ids = {p["id"] for p in seen}
+        for product in seen[:2]:
+            for candidate in catalogue.co_purchased(product["id"], limit=6):
+                if candidate["id"] not in seen_ids and candidate["id"] not in {p["id"] for p in picks}:
+                    picks.append(candidate)
+        rails["for_you"] = picks[:8]
+        rails["seen"] = seen[:8]
+    return render(request, "home.html", rails=rails,
                   title="Marzouk — everything, delivered")
 
 
@@ -159,8 +186,8 @@ def category_page(request: Request, slug: str):
     qp = request.query_params
     brands = tuple(b for b in qp.getlist("brand") if b)
     results = catalogue.search_products(
-        category=slug, brands=brands, sort=qp.get("sort", "relevance"),
-        page=int(qp.get("page", 1) or 1),
+        category=slug, subcategory=qp.get("sub") or None, brands=brands,
+        sort=qp.get("sort", "relevance"), page=int(qp.get("page", 1) or 1),
         min_price=_int_or_none(qp.get("min_price")) * 100 if qp.get("min_price") else None,
         max_price=_int_or_none(qp.get("max_price")) * 100 if qp.get("max_price") else None,
         min_rating=_float_or_none(qp.get("min_rating")),
@@ -170,7 +197,8 @@ def category_page(request: Request, slug: str):
                   heading=category["name"], blurb=category["blurb"], category=category,
                   results=results, sorts=catalogue.SORTS, base_url=f"/c/{slug}",
                   active_brands=brands, filters=_filters_from(qp),
-                  banner=f"/media/category/{slug}.svg", search_query="")
+                  banner=f"/media/category/{slug}.svg", search_query="",
+                  shelves=catalogue.shelves(slug), active_shelf=qp.get("sub", ""))
 
 
 @app.get("/search", response_class=HTMLResponse)
@@ -205,24 +233,32 @@ def product_page(request: Request, slug: str):
             if all(item["value"] != value for item in bucket):
                 bucket.append({"value": value, "in_stock": variant["stock"] > 0})
     import json as _json
-    return render(request, "product.html", title=f"{product['title']} — Marzouk",
-                  product=product, related=catalogue.related_products(product),
-                  category=catalogue.category_by_slug(product["category"]),
-                  variant_options=variant_options,
-                  variants_json=_json.dumps([{"id": v["id"], "options": v["options"],
-                                              "price": v["price"], "stock": v["stock"],
-                                              "label": v["label"]} for v in product["variants"]]),
-                  added=request.query_params.get("added") == "1")
+    also = catalogue.co_purchased(product["id"], limit=4)
+    similar = catalogue.similar_products(product, limit=4)
+    seen = [p for p in catalogue.by_ids(recent_ids(request)) if p["id"] != product["id"]][:4]
+    response = render(request, "product.html", title=f"{product['title']} — Marzouk",
+                      product=product, also_bought=also, similar=similar, recently_viewed=seen,
+                      category=catalogue.category_by_slug(product["category"]),
+                      variant_options=variant_options,
+                      variants_json=_json.dumps([{"id": v["id"], "options": v["options"],
+                                                  "price": v["price"], "stock": v["stock"],
+                                                  "label": v["label"]} for v in product["variants"]]),
+                      added=request.query_params.get("added") == "1")
+    value = ",".join(str(i) for i in remember_view(request, product["id"]))
+    response.set_cookie(RECENT_COOKIE, security.sign(value), max_age=30 * 86400,
+                        httponly=True, samesite="lax", path="/")
+    return response
 
 
 @app.get("/media/product/{sku}.svg")
 def product_image(sku: str):
-    row = db.one("SELECT p.sku, p.category, p.brand, c.hue FROM products p "
-                 "JOIN categories c ON c.slug = p.category WHERE p.sku=?", (sku,))
+    row = db.one("SELECT p.sku, p.category, p.brand, p.title, p.subcategory, c.hue "
+                 "FROM products p JOIN categories c ON c.slug = p.category WHERE p.sku=?", (sku,))
     if not row:
         return PlainTextResponse("not found", status_code=404)
-    return _svg_response(imaging.product_art(row["sku"], row["category"], row["hue"], row["brand"]),
-                         etag=f"{row['sku']}-v1")
+    svg = imaging.product_art(row["sku"], row["category"], row["hue"], row["brand"],
+                              row["title"], row["subcategory"])
+    return _svg_response(svg, etag=f"{row['sku']}-v2")
 
 
 @app.get("/media/category/{slug}.svg")
@@ -411,6 +447,26 @@ def _can_view_order(request: Request, order) -> bool:
     if user and (order["user_id"] == user["id"] or user["is_admin"]):
         return True
     return security.unsign(request.cookies.get("mz_last_order") or "") == order["number"]
+
+
+@app.post("/order/{number}/reorder")
+def reorder(request: Request, number: str):
+    order = db.one("SELECT * FROM orders WHERE number=?", (number,))
+    if not _can_view_order(request, order):
+        return RedirectResponse("/cart", status_code=303)
+    items = db.query("SELECT * FROM order_items WHERE order_id=?", (order["id"],))
+    added, skipped = 0, 0
+    for item in items:
+        ok, _message = cart_mod.add(request.state.cart_id, item["product_id"], item["variant_id"],
+                                    item["qty"])
+        if ok:
+            added += 1
+        else:
+            skipped += 1
+    flash = f"{added} item{'s' if added != 1 else ''} added to your basket"
+    if skipped:
+        flash += f", {skipped} no longer available"
+    return RedirectResponse(_with_flash("/cart", flash), status_code=303)
 
 
 @app.get("/order/{number}", response_class=HTMLResponse)

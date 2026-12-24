@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY data/seed.json ./data/seed.json
+COPY data/orders_seed.json ./data/orders_seed.json
 
 # Build the SQLite catalogue at image build time so the first request is warm.
 RUN python -c "from app import db; db.init_db()"

@@ -54,7 +54,10 @@
       <li>Out for delivery</li>
       <li>Delivered</li>
     </ol>
-    <a class="btn full" href="/order/{{ order.number }}">Order summary</a>
+    <form action="/order/{{ order.number }}/reorder" method="post">
+      <button class="btn full" type="submit">Buy these again</button>
+    </form>
+    <p class="muted small">Adds every available item from this order to your basket.</p>
     <a class="linkish" href="/">Keep shopping</a>
   </aside>
 </div>

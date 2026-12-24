@@ -1,5 +1,6 @@
 """End-to-end behaviour through the HTTP surface: browse, basket, order, admin."""
 
+import html
 import re
 
 import pytest
@@ -121,7 +122,7 @@ def test_checkout_creates_order_without_payment(client):
     order_page = client.get(location)
     assert order_page.status_code == 200
     assert "Order confirmed" in order_page.text
-    assert product["title"] in order_page.text
+    assert html.escape(product["title"]) in order_page.text
     assert "No payment was taken" in order_page.text
     assert db.one("SELECT stock FROM products WHERE id=?", (product["id"],))["stock"] == before - 1
     assert db.one("SELECT status FROM orders ORDER BY id DESC LIMIT 1")["status"] == "pending"

@@ -18,7 +18,7 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
-from .catalogue_data import CATEGORIES
+from .catalogue_data import CATEGORIES, COUNTS, EXTRA_BRANDS, EXTRA_NOUNS
 
 MASTER_SEED = 20261224
 GENERATED_AT = "2026-12-20T09:00:00+02:00"
@@ -187,7 +187,11 @@ def _variant_matrix(rng: random.Random, axes: dict[str, list[str]], base_price: 
 
 def build_product(cat: dict, sub: dict, index: int) -> dict:
     rng = _rng(cat["slug"], sub["name"], index)
-    brand = rng.choice(cat["brands"])
+    brand_index = rng.randrange(len(cat["brands"]))
+    brand = cat["brands"][brand_index]
+    # Brands sit in tiers: the later names in the list are the premium ones, so a
+    # shelf has a spread of prices instead of one flat band.
+    tier = 0.85 + 0.9 * (brand_index / max(1, len(cat["brands"]) - 1))
     noun = rng.choice(sub["nouns"])
     is_book = cat.get("kind") == "book"
 
@@ -201,7 +205,7 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
         display = f"{brand} {modifier} {noun}{model}"
 
     sku = f"MZ-{cat['slug'][:2].upper()}{sub['name'][:2].upper()}-{index:04d}{rng.randint(10, 99)}"
-    price = _price(rng, sub["price"])
+    price = _round_price(int(_price(rng, sub["price"]) * tier))
     on_sale = rng.random() < 0.28
     compare_at = _round_price(int(price * rng.uniform(1.12, 1.45))) if on_sale else None
 
@@ -246,7 +250,7 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
         0 if rng.random() < 0.05 else rng.randint(3, 140)
     )
 
-    rating = round(min(5.0, max(3.2, rng.gauss(4.35, 0.34))), 1)
+    rating = round(min(5.0, max(3.2, rng.gauss(4.3 + 0.12 * (tier - 0.85), 0.33))), 1)
     reviews = int(rng.choice([0, 3, 8, 17, 34, 61, 120, 240]) * rng.uniform(0.7, 1.4))
     histogram = []
     remaining = reviews
@@ -259,8 +263,9 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
 
     review_rows = []
     if reviews >= 3:
-        for _ in range(3):
-            mid = rng.choice(REVIEW_MIDDLES).format(feature=features[0][0].lower() + features[0][1:])
+        for middle in rng.sample(REVIEW_MIDDLES, k=3):
+            chosen = rng.choice(features)
+            mid = middle.format(feature=chosen[0].lower() + chosen[1:])
             text = " ".join(x for x in (rng.choice(REVIEW_OPENERS), mid, rng.choice(REVIEW_CLOSERS)) if x)
             review_rows.append({
                 "author": f"{rng.choice(FIRST_NAMES)} {rng.choice(SURNAMES)[0]}.",
@@ -309,10 +314,25 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
     }
 
 
+def _expanded_categories() -> list[dict]:
+    """Apply the depth overrides: bigger counts, more brands, more nouns."""
+    expanded = []
+    for cat in CATEGORIES:
+        cat = dict(cat)
+        cat["count"] = COUNTS.get(cat["slug"], cat["count"])
+        cat["brands"] = list(cat["brands"]) + EXTRA_BRANDS.get(cat["slug"], [])
+        cat["subs"] = [
+            dict(sub, nouns=list(sub["nouns"]) + EXTRA_NOUNS.get(sub["name"], []))
+            for sub in cat["subs"]
+        ]
+        expanded.append(cat)
+    return expanded
+
+
 def build_catalogue() -> dict:
     products = []
     categories = []
-    for cat in CATEGORIES:
+    for cat in _expanded_categories():
         subs = cat["subs"]
         per_sub = [cat["count"] // len(subs)] * len(subs)
         for i in range(cat["count"] - sum(per_sub)):
@@ -357,14 +377,147 @@ def main() -> None:
     catalogue = build_catalogue()
     path = Path(args.out)
     path.parent.mkdir(parents=True, exist_ok=True)
+    orders_path = path.parent / "orders_seed.json"
+    orders_path.write_text(
+        json.dumps(build_orders(catalogue["products"]), indent=1, ensure_ascii=False) + "\n",
+        encoding="utf-8")
     payload = json.dumps(catalogue, indent=1, ensure_ascii=False, sort_keys=False)
     path.write_text(payload + "\n", encoding="utf-8")
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
     prices = [p["price"] for p in catalogue["products"]]
     print(f"wrote {path} sha256:{digest}")
+    print(f"wrote {orders_path}")
     print(f"products={len(catalogue['products'])} categories={len(catalogue['categories'])} "
           f"bytes={len(payload)} price_min={min(prices)} price_max={max(prices)}")
 
+
+
+# ---------------------------------------------------------------------------
+# Seeded order history. Not shown as anyone's orders: it exists so the
+# recommendation engine has real co-purchase data to learn from, and so the
+# admin has something to manage.
+
+AFFINITY = {
+    "electronics": [("electronics", 45), ("office", 20), ("home", 10), ("books", 5), ("groceries", 5)],
+    "home": [("home", 40), ("kitchen", 25), ("garden", 10), ("office", 10)],
+    "kitchen": [("kitchen", 40), ("groceries", 30), ("home", 15)],
+    "clothing": [("clothing", 55), ("beauty", 15), ("sports", 10), ("home", 5)],
+    "books": [("books", 60), ("office", 15), ("toys", 10)],
+    "sports": [("sports", 50), ("clothing", 20), ("groceries", 10)],
+    "toys": [("toys", 50), ("books", 20), ("clothing", 10)],
+    "beauty": [("beauty", 55), ("groceries", 15), ("clothing", 10)],
+    "tools": [("tools", 50), ("automotive", 15), ("garden", 15)],
+    "groceries": [("groceries", 55), ("kitchen", 20), ("beauty", 10)],
+    "office": [("office", 45), ("electronics", 25), ("books", 15)],
+    "garden": [("garden", 50), ("home", 20), ("tools", 15)],
+    "pets": [("pets", 55), ("groceries", 15), ("home", 10)],
+    "automotive": [("automotive", 50), ("tools", 20), ("electronics", 10)],
+}
+
+CUSTOMERS = [
+    ("Nour El-Sayed", "nour.elsayed@example.com"), ("Mariam Hassan", "mariam.h@example.com"),
+    ("Youssef Kamal", "y.kamal@example.com"), ("Salma Rashad", "salma.rashad@example.com"),
+    ("Karim Sabry", "karim.sabry@example.com"), ("Hana Naguib", "hana.n@example.com"),
+    ("Omar Shoukry", "omar.shoukry@example.com"), ("Dina Zaki", "dina.zaki@example.com"),
+    ("Tarek Barakat", "tarek.b@example.com"), ("Rania Fahmy", "rania.fahmy@example.com"),
+    ("Ali Mansour", "ali.mansour@example.com"), ("Farida Abdel-Rahman", "farida.ar@example.com"),
+    ("Hesham Lotfy", "hesham.lotfy@example.com"), ("Aya Mostafa", "aya.mostafa@example.com"),
+    ("Bassem Halim", "bassem.h@example.com"), ("Laila Serag", "laila.serag@example.com"),
+]
+
+ORDER_PLACES = [("Tanta", "Gharbia"), ("Cairo", "Cairo"), ("Alexandria", "Alexandria"),
+                ("Mansoura", "Dakahlia"), ("Giza", "Giza"), ("Zagazig", "Sharqia")]
+
+
+def build_orders(products: list[dict], count: int = 2000) -> dict:
+    """Baskets drawn along category affinity, so co-purchase data is not noise."""
+    rng = _rng("orders")
+    by_category: dict[str, list[dict]] = {}
+    by_shelf: dict[tuple[str, str], list[dict]] = {}
+    for product in products:
+        by_category.setdefault(product["category"], []).append(product)
+        by_shelf.setdefault((product["category"], product["subcategory"]), []).append(product)
+
+    # Popular products are bought more often, so anchors follow review counts.
+    weights = [1 + min(product["reviews"], 400) / 40 for product in products]
+    orders = []
+    numbers = set()
+    latest = date(2026, 12, 18)
+    for _ in range(count):
+        anchor = rng.choices(products, weights=weights, k=1)[0]
+        wanted = rng.choice([1, 1, 2, 2, 2, 3, 3, 4, 5])
+        basket = {anchor["sku"]: anchor}
+        affinity = AFFINITY[anchor["category"]]
+        guard = 0
+        while len(basket) < wanted and guard < 40:
+            guard += 1
+            roll = rng.random() * sum(weight for _, weight in affinity)
+            running = 0.0
+            category = affinity[-1][0]
+            for name, weight in affinity:
+                running += weight
+                if roll <= running:
+                    category = name
+                    break
+            # Most follow-on items come from the same shelf as the anchor (a pan
+            # with a lid), the rest from the departments that go with it.
+            if rng.random() < 0.55:
+                candidate = rng.choice(by_shelf[(anchor["category"], anchor["subcategory"])])
+            else:
+                candidate = rng.choice(by_category[category])
+            if candidate["stock"] == 0 and rng.random() < 0.7:
+                continue
+            basket[candidate["sku"]] = candidate
+
+        days_ago = int(300 * (rng.random() ** 1.6))
+        placed = latest - timedelta(days=days_ago)
+        if days_ago > 21:
+            status = "delivered"
+        elif days_ago > 9:
+            status = rng.choice(["delivered", "shipped"])
+        elif days_ago > 3:
+            status = rng.choice(["shipped", "packed"])
+        else:
+            status = rng.choice(["pending", "packed"])
+        if rng.random() < 0.04:
+            status = "cancelled"
+
+        number = f"MZ-{placed:%y%m%d}-{rng.randint(1000, 9999)}"
+        while number in numbers:
+            number = f"MZ-{placed:%y%m%d}-{rng.randint(1000, 9999)}"
+        numbers.add(number)
+
+        items = []
+        subtotal = 0
+        for product in basket.values():
+            qty = rng.choice([1, 1, 1, 2, 2, 3])
+            items.append({"sku": product["sku"], "qty": qty, "price": product["price"]})
+            subtotal += product["price"] * qty * 100
+        shipping = 0 if subtotal >= 150000 else 6000
+        name, email = rng.choice(CUSTOMERS)
+        city, region = rng.choice(ORDER_PLACES)
+        orders.append({
+            "number": number,
+            "created": f"{placed.isoformat()}T{rng.randint(8, 21):02d}:{rng.randint(0, 59):02d}:00+02:00",
+            "name": name,
+            "email": email,
+            "phone": f"01{rng.randint(0, 2)}{rng.randint(10000000, 99999999)}",
+            "address1": f"{rng.randint(1, 90)} {rng.choice(['El Geish', 'Sea Road', 'Corniche', 'El Bahr', 'Garden City', 'Nile Street'])} Street",
+            "city": city,
+            "region": region,
+            "shipping_method": rng.choice(["standard", "standard", "standard", "express"]),
+            "subtotal": subtotal,
+            "shipping": shipping,
+            "total": subtotal + shipping,
+            "status": status,
+            "items": items,
+        })
+    orders.sort(key=lambda order: order["created"])
+    return {
+        "meta": {"seed": MASTER_SEED, "count": len(orders),
+                 "note": "Synthetic demo orders, generated for recommendations and admin data."},
+        "orders": orders,
+    }
 
 if __name__ == "__main__":
     main()
