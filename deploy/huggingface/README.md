@@ -12,9 +12,10 @@ short_description: A demo storefront with no payment step
 
 # Marzouk
 
-A demo storefront built as a portfolio project: 895 invented products across 14 departments,
-ranked search, product pages with variants, a basket, guest and account checkout, order history and
-a store admin.
+A demo storefront built as a portfolio project: 2,890 invented products across 14 departments and
+67 shelves, full-text search with stemming and typo correction, product pages with variants and
+per-variant stock, a basket, guest and account checkout, order history with one-click re-order,
+co-purchase and similar-item recommendation rails, and a store admin for products, stock and orders.
 
 **No payments.** There is no card field, no wallet and no money anywhere in this app. Checkout
 collects a delivery address and ends at an order confirmation.
