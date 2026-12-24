@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="admin-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Store overview</h1>
+  </div>
+  <nav class="admin-nav">
+    <a href="/admin">Overview</a>
+    <a href="/admin/products">Products</a>
+    <a href="/admin/orders">Orders</a>
+  </nav>
+</section>
+
+<div class="stat-grid">
+  <div class="stat"><p class="stat-value">{{ overview.catalogue.products }}</p><p class="stat-label">Products</p></div>
+  <div class="stat"><p class="stat-value">{{ overview.catalogue.variants }}</p><p class="stat-label">Variants</p></div>
+  <div class="stat"><p class="stat-value">{{ overview.orders }}</p><p class="stat-label">Orders</p></div>
+  <div class="stat"><p class="stat-value">{{ overview.pending }}</p><p class="stat-label">Awaiting pack</p></div>
+  <div class="stat"><p class="stat-value">{{ overview.revenue|money }}</p><p class="stat-label">Order value</p></div>
+  <div class="stat"><p class="stat-value">{{ overview.low_stock }}</p><p class="stat-label">Low stock (≤5)</p></div>
+</div>
+
+<h2>Latest orders</h2>
+{% if overview.recent %}
+<table class="orders-table">
+  <thead><tr><th>Order</th><th>Placed</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for order in overview.recent %}
+    <tr>
+      <td><a href="/admin/orders/{{ order.number }}">{{ order.number }}</a></td>
+      <td>{{ order.created|short_date }}</td>
+      <td>{{ order.name }}</td>
+      <td>{{ order.total|money }}</td>
+      <td><span class="badge-status status-{{ order.status }}">{{ order.status }}</span></td>
+      <td><a href="/admin/orders/{{ order.number }}">Manage</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="muted">No orders yet. Place one from the storefront to see it here.</p>
+{% endif %}
+{% endblock %}

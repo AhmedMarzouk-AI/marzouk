@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or "Marzouk" }}</title>
+<meta name="description" content="Marzouk is a demo store: {{ product_total }} invented products across 14 departments. No payments, ever.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="ticker">
+  <div class="wrap">
+    <span>Demo storefront — no payment step, no card fields, ever</span>
+    <span class="ticker-right">Free delivery over E£1,500 · Cairo warehouse · 30-day returns</span>
+  </div>
+</div>
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Marzouk home">Marzouk<span class="dot">.</span></a>
+    <form class="search" action="/search" method="get" role="search">
+      <label class="sr" for="q">Search products</label>
+      <input id="q" type="search" name="q" value="{{ search_query or '' }}"
+             placeholder="Search {{ product_total }} products" autocomplete="off"
+             data-suggest aria-describedby="search-hint">
+      <span id="search-hint" class="sr">Results update on submit</span>
+      <button type="submit">Search</button>
+      <div class="suggest" data-suggest-panel hidden></div>
+    </form>
+    <nav class="head-links" aria-label="Account">
+      {% if user and user.is_admin %}
+        <a href="/admin">Dashboard</a>
+        <form action="/logout" method="post" class="inline"><button class="linkish" type="submit">Sign out</button></form>
+      {% elif user %}
+        <a href="/account">{{ user.name.split(' ')[0] }}</a>
+        <form action="/logout" method="post" class="inline"><button class="linkish" type="submit">Sign out</button></form>
+      {% else %}
+        <a href="/account">Account</a>
+        <a href="/admin">Admin</a>
+      {% endif %}
+      <a class="cart-link" href="/cart">Basket <span class="pill" data-cart-count>{{ cart_count }}</span></a>
+    </nav>
+  </div>
+  <nav class="cats" aria-label="Departments">
+    <div class="wrap">
+      {% for c in categories %}
+        <a href="/c/{{ c.slug }}" {% if category and category.slug == c.slug %}class="active"{% endif %}>{{ c.name }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+</header>
+{% if flash %}<div class="wrap"><p class="flash">{{ flash }}</p></div>{% endif %}
+<main id="main" class="wrap">
+{% block main %}{% endblock %}
+</main>
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="foot-brand">Marzouk<span class="dot">.</span></p>
+      <p class="muted">A demo storefront built as a portfolio project: FastAPI, Jinja2 and one SQLite file.
+      {{ product_total }} products across {{ categories|length }} departments. Every brand, product name,
+      description and image is generated demo data, not a real catalogue.</p>
+    </div>
+    <div>
+      <h3>Shop</h3>
+      <ul>{% for c in categories[:7] %}<li><a href="/c/{{ c.slug }}">{{ c.name }}</a></li>{% endfor %}</ul>
+    </div>
+    <div>
+      <h3>More</h3>
+      <ul>{% for c in categories[7:] %}<li><a href="/c/{{ c.slug }}">{{ c.name }}</a></li>{% endfor %}</ul>
+    </div>
+    <div>
+      <h3>This demo</h3>
+      <ul>
+        <li><a href="/cart">Basket</a></li>
+        <li><a href="/account">Orders</a></li>
+        <li><a href="/admin">Store admin</a></li>
+        <li><a href="/healthz">Health check</a></li>
+      </ul>
+      <p class="muted small">No payments are taken. There is no card field anywhere in this codebase.</p>
+    </div>
+  </div>
+  <div class="wrap foot-base">
+    <span>© {{ year }} Marzouk demo</span>
+    <span>Prices in Egyptian pounds, generated for demonstration.</span>
+  </div>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

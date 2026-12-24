@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="confirm">
+  <p class="eyebrow">Order confirmed</p>
+  <h1>Thank you, {{ order.name.split(' ')[0] }}.</h1>
+  <p class="lede">Order <strong>{{ order.number }}</strong> was placed on {{ order.created|short_date }}.
+    A confirmation would go to {{ order.email }} in a real shop; here it stays in the demo database.</p>
+  <p class="badge-status status-{{ order.status }}">Status: {{ order.status }}</p>
+</section>
+
+<div class="order-layout">
+  <div>
+    <h2>What you ordered</h2>
+    <table class="order-items">
+      <thead><tr><th colspan="2">Item</th><th>Qty</th><th>Each</th><th>Total</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td><img src="/media/product/{{ item.sku }}.svg" alt="" width="64" height="64" loading="lazy"></td>
+          <td><a href="/p/{{ item.slug }}">{{ item.title }}</a>
+            {% if item.options %}<p class="muted small">{{ item.options }}</p>{% endif %}
+            <p class="muted small">SKU {{ item.sku }}</p></td>
+          <td>{{ item.qty }}</td>
+          <td>{{ item.unit_price|money }}</td>
+          <td>{{ item.line_total|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <dl class="order-totals">
+      <div><dt>Subtotal</dt><dd>{{ order.subtotal|money }}</dd></div>
+      {% if order.discount %}<div><dt>Discount{% if order.promo %} ({{ order.promo }}){% endif %}</dt><dd>−{{ order.discount|money }}</dd></div>{% endif %}
+      <div><dt>Delivery</dt><dd>{% if order.shipping %}{{ order.shipping|money }}{% else %}Free{% endif %}</dd></div>
+      <div class="total"><dt>Total</dt><dd>{{ order.total|money }}</dd></div>
+    </dl>
+    <p class="muted small">No payment was taken. This store has no payment step by design.</p>
+  </div>
+
+  <aside class="summary">
+    <h2>Delivering to</h2>
+    <address>
+      {{ order.name }}<br>
+      {{ order.address1 }}{% if order.address2 %}, {{ order.address2 }}{% endif %}<br>
+      {{ order.city }}, {{ order.region }}{% if order.postcode %} {{ order.postcode }}{% endif %}<br>
+      {{ order.country }}<br>
+      {{ order.phone }}
+    </address>
+    <p class="muted small">Delivery: {{ order.shipping_method }}.</p>
+    {% if order.note %}<p class="muted small">Note: {{ order.note }}</p>{% endif %}
+    <h2>What happens next</h2>
+    <ol class="steps">
+      <li class="done">Order placed</li>
+      <li>Packed in Cairo</li>
+      <li>Out for delivery</li>
+      <li>Delivered</li>
+    </ol>
+    <a class="btn full" href="/order/{{ order.number }}">Order summary</a>
+    <a class="linkish" href="/">Keep shopping</a>
+  </aside>
+</div>
+{% endblock %}

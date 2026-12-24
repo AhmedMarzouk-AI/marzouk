@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Checkout</h1>
+<p class="pay-note"><strong>No payment step.</strong> This demo collects a delivery address and stops at an
+  order confirmation. There is no card field, no wallet and no money involved.</p>
+
+<div class="checkout-layout">
+  <form action="/checkout" method="post" class="checkout-form" novalidate>
+    <fieldset>
+      <legend>Contact</legend>
+      <label>Full name
+        <input name="name" value="{{ values.name or prefill.name or '' }}" autocomplete="name" required>
+        {% if errors.name %}<span class="err">{{ errors.name }}</span>{% endif %}
+      </label>
+      <label>Email
+        <input name="email" type="email" value="{{ values.email or prefill.email or '' }}" autocomplete="email" required>
+        {% if errors.email %}<span class="err">{{ errors.email }}</span>{% endif %}
+      </label>
+      <label>Phone
+        <input name="phone" value="{{ values.phone or '' }}" autocomplete="tel" required>
+        {% if errors.phone %}<span class="err">{{ errors.phone }}</span>{% endif %}
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Delivery address</legend>
+      <label>Street and building
+        <input name="address1" value="{{ values.address1 or '' }}" autocomplete="address-line1" required>
+        {% if errors.address1 %}<span class="err">{{ errors.address1 }}</span>{% endif %}
+      </label>
+      <label>Apartment, floor (optional)
+        <input name="address2" value="{{ values.address2 or '' }}" autocomplete="address-line2">
+      </label>
+      <div class="two-up">
+        <label>City
+          <input name="city" value="{{ values.city or '' }}" autocomplete="address-level2" required>
+          {% if errors.city %}<span class="err">{{ errors.city }}</span>{% endif %}
+        </label>
+        <label>Governorate
+          <input name="region" value="{{ values.region or '' }}" autocomplete="address-level1" required>
+          {% if errors.region %}<span class="err">{{ errors.region }}</span>{% endif %}
+        </label>
+      </div>
+      <div class="two-up">
+        <label>Postcode (optional)
+          <input name="postcode" value="{{ values.postcode or '' }}" autocomplete="postal-code">
+        </label>
+        <label>Country
+          <input value="Egypt" disabled>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Delivery speed</legend>
+      <label class="radio">
+        <input type="radio" name="shipping" value="standard" {% if method != 'express' %}checked{% endif %}>
+        <span>Standard — 3 to 5 days <strong>{% if totals.subtotal >= 150000 %}Free{% else %}E£60{% endif %}</strong></span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="shipping" value="express" {% if method == 'express' %}checked{% endif %}>
+        <span>Express — next day <strong>E£120</strong></span>
+      </label>
+      {% if errors.shipping %}<span class="err">{{ errors.shipping }}</span>{% endif %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Note for the courier (optional)</legend>
+      <label>
+        <textarea name="note" rows="3">{{ values.note or '' }}</textarea>
+      </label>
+    </fieldset>
+
+    <button class="btn full" type="submit">Place order — no payment</button>
+    <p class="muted small">Placing this order creates a demo order in the shop's database. Nothing is charged.</p>
+  </form>
+
+  <aside class="summary">
+    <h2>{{ totals.count }} item{{ 's' if totals.count != 1 else '' }}</h2>
+    <ul class="summary-items">
+      {% for item in items %}
+        <li>
+          <img src="/media/product/{{ item.sku }}.svg" alt="" width="56" height="56" loading="lazy">
+          <span>{{ item.title }}{% if item.label %}<em> · {{ item.label }}</em>{% endif %} <span class="muted small">× {{ item.qty }}</span></span>
+          <span>{{ item.line_total|money }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <dl>
+      <div><dt>Subtotal</dt><dd>{{ totals.subtotal|money }}</dd></div>
+      {% if totals.discount %}<div><dt>Discount</dt><dd>−{{ totals.discount|money }}</dd></div>{% endif %}
+      <div><dt>Delivery</dt><dd>{% if totals.shipping %}{{ totals.shipping|money }}{% else %}Free{% endif %}</dd></div>
+      <div class="total"><dt>Total</dt><dd>{{ totals.total|money }}</dd></div>
+    </dl>
+    <p class="muted small">Prices include VAT. This is demo data; no payment is taken at any point.</p>
+    <a class="linkish" href="/cart">Edit basket</a>
+  </aside>
+</div>
+{% endblock %}

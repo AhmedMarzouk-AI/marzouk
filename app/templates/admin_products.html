@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="admin-head">
+  <div><p class="eyebrow">Admin</p><h1>Products</h1></div>
+  <nav class="admin-nav">
+    <a href="/admin">Overview</a><a href="/admin/products" class="active">Products</a><a href="/admin/orders">Orders</a>
+  </nav>
+</section>
+
+<form class="admin-search" method="get" action="/admin/products">
+  <input name="q" value="{{ q }}" placeholder="Search the catalogue">
+  <button class="btn" type="submit">Search</button>
+  <span class="muted small">{{ results.total }} products{% if results.elapsed_ms %} · {{ results.elapsed_ms }} ms{% endif %}</span>
+</form>
+
+<table class="admin-table">
+  <thead><tr><th>Product</th><th>Category</th><th>Price (E£) and stock</th><th>Rating</th><th></th></tr></thead>
+  <tbody>
+  {% for p in results.products %}
+    <tr>
+      <td>
+        <a href="/p/{{ p.slug }}">{{ p.title }}</a>
+        <p class="muted small">{{ p.sku }}</p>
+      </td>
+      <td>{{ p.category }}</td>
+      <td>
+        <form action="/admin/products/{{ p.id }}" method="post" class="inline-edit">
+          <input type="hidden" name="next" value="/admin/products?page={{ results.page }}{% if q %}&q={{ q|urlencode }}{% endif %}">
+          <input name="price" type="number" step="0.01" min="0" value="{{ '%.2f'|format(p.price / 100) }}" aria-label="Price for {{ p.title }}">
+          <input name="stock" type="number" min="0" value="{{ p.stock }}" aria-label="Stock for {{ p.title }}">
+          <button class="linkish" type="submit">Save</button>
+        </form>
+      </td>
+      <td>{{ '%.1f'|format(p.rating) }} <span class="muted small">({{ p.reviews }})</span></td>
+      <td><a href="/p/{{ p.slug }}">View</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if results.pages > 1 %}
+<nav class="pager">
+  {% if results.page > 1 %}<a href="{{ qs(request, page=results.page-1) }}">← Previous</a>{% endif %}
+  <span>Page {{ results.page }} of {{ results.pages }}</span>
+  {% if results.page < results.pages %}<a href="{{ qs(request, page=results.page+1) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block main %}
+{% if banner %}
+<section class="cat-head" style="--hue: {{ category.hue }}">
+  <div>
+    <p class="eyebrow">Department</p>
+    <h1>{{ heading }}</h1>
+    <p class="lede">{{ blurb }}</p>
+  </div>
+  <img class="cat-banner" src="{{ banner }}" alt="" width="480" height="128" decoding="async">
+</section>
+{% else %}
+<section class="list-head">
+  <h1>{{ heading }}</h1>
+  <p class="muted">
+    {{ results.total }} products
+    {% if results.elapsed_ms %}· search took {{ results.elapsed_ms }} ms{% endif %}
+  </p>
+</section>
+{% endif %}
+
+{% if results.suggestion %}
+<p class="notice">No exact match for “{{ results.query }}”. Showing results for
+  <strong>{{ results.suggestion }}</strong>. <a href="/search?q={{ results.query|urlencode }}">Search the original words</a>.</p>
+{% elif results.relaxed %}
+<p class="notice">No product matched every word, so these are the closest matches. Try fewer words for a tighter list.</p>
+{% endif %}
+
+<div class="listing">
+  <aside class="filters" aria-label="Filters">
+    <form method="get" action="{{ base_url }}">
+      {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+      {% if request.query_params.get('category') %}<input type="hidden" name="category" value="{{ request.query_params.get('category') }}">{% endif %}
+      <fieldset>
+        <legend>Department</legend>
+        {% for row in results.facets.categories %}
+          <label class="check">
+            <input type="radio" name="category" value="{{ row.value }}"
+              {% if request.query_params.get('category') == row.value %}checked{% endif %}>
+            <span>{{ row.value|capitalize }}</span><span class="count">{{ row.count }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Brand</legend>
+        {% for row in results.facets.brands %}
+          <label class="check">
+            <input type="checkbox" name="brand" value="{{ row.value }}"
+              {% if row.value in active_brands %}checked{% endif %}>
+            <span>{{ row.value }}</span><span class="count">{{ row.count }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Price (E£)</legend>
+        <div class="price-row">
+          <input type="number" name="min_price" min="0" step="1" placeholder="{{ (results.facets.price.lo // 100) if results.facets.price else 0 }}" value="{{ filters.min_price }}">
+          <span>to</span>
+          <input type="number" name="max_price" min="0" step="1" placeholder="{{ (results.facets.price.hi // 100) if results.facets.price else 0 }}" value="{{ filters.max_price }}">
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Rating</legend>
+        {% for value, label in [(4.5, '4.5 and up'), (4.0, '4.0 and up'), (3.5, '3.5 and up')] %}
+          <label class="check">
+            <input type="radio" name="min_rating" value="{{ value }}" {% if filters.min_rating == value|string %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Availability</legend>
+        <label class="check"><input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %}><span>In stock only</span></label>
+        <label class="check"><input type="checkbox" name="on_sale" value="1" {% if filters.on_sale %}checked{% endif %}><span>On sale</span></label>
+      </fieldset>
+      <label class="sort-label">Sort
+        <select name="sort">
+          {% for key, label in sorts.items() %}
+            <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn full" type="submit">Apply filters</button>
+      <a class="clear" href="{{ base_url }}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}">Clear all</a>
+    </form>
+  </aside>
+
+  <section class="results">
+    {% if results.products %}
+      <div class="grid grid-4">
+        {% for p in results.products %}{{ m.product_card(p) }}{% endfor %}
+      </div>
+      {% if results.pages > 1 %}
+      <nav class="pager" aria-label="Pagination">
+        {% if results.page > 1 %}<a href="{{ qs(request, page=results.page-1) }}">← Previous</a>{% endif %}
+        <span>Page {{ results.page }} of {{ results.pages }}</span>
+        {% if results.page < results.pages %}<a href="{{ qs(request, page=results.page+1) }}">Next →</a>{% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty">
+        <h2>Nothing matched that</h2>
+        <p>Try a broader word, or clear the filters. The catalogue has {{ product_total }} products across
+          {{ categories|length }} departments.</p>
+        <a class="btn" href="/">Back to the front page</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Your basket</h1>
+{% if not items %}
+  <div class="empty">
+    <p>Nothing in it yet.</p>
+    <a class="btn" href="/">Start shopping</a>
+  </div>
+{% else %}
+<div class="cart-layout">
+  <div class="cart-table">
+    <table>
+      <thead><tr><th colspan="2">Item</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td class="cart-thumb"><img src="/media/product/{{ item.sku }}.svg" alt="" width="96" height="96" loading="lazy"></td>
+          <td>
+            <a class="cart-title" href="/p/{{ item.slug }}">{{ item.title }}</a>
+            <p class="muted small">{{ item.brand }}{% if item.label %} · {{ item.label }}{% endif %}</p>
+            <p class="muted small">SKU {{ item.sku }}{% if item.available < item.qty %} · only {{ item.available }} available{% endif %}</p>
+          </td>
+          <td>{{ item.unit_price|money }}</td>
+          <td>
+            <form action="/cart/update" method="post" class="qty-form">
+              <input type="hidden" name="product_id" value="{{ item.product_id }}">
+              <input type="hidden" name="variant_id" value="{{ item.variant_id or '' }}">
+              <input class="qty-input" type="number" min="0" max="20" name="qty" value="{{ item.qty }}"
+                     aria-label="Quantity for {{ item.title }}" data-autosubmit>
+              <button class="linkish" type="submit">Update</button>
+            </form>
+          </td>
+          <td>{{ item.line_total|money }}</td>
+          <td>
+            <form action="/cart/remove" method="post">
+              <input type="hidden" name="product_id" value="{{ item.product_id }}">
+              <input type="hidden" name="variant_id" value="{{ item.variant_id or '' }}">
+              <button class="linkish" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="cart-actions">
+      <a class="btn ghost" href="/">Continue shopping</a>
+    </div>
+  </div>
+
+  <aside class="summary">
+    <h2>Summary</h2>
+    <dl>
+      <div><dt>Subtotal</dt><dd>{{ totals.subtotal|money }}</dd></div>
+      {% if totals.discount %}<div><dt>Discount{% if promo %} ({{ promo.code }}){% endif %}</dt><dd>−{{ totals.discount|money }}</dd></div>{% endif %}
+      <div><dt>Delivery</dt><dd>{% if totals.shipping %}{{ totals.shipping|money }}{% else %}Free{% endif %}</dd></div>
+      <div class="total"><dt>Total</dt><dd>{{ totals.total|money }}</dd></div>
+    </dl>
+    {% if totals.free_shipping_gap %}
+      <p class="muted small">Add {{ totals.free_shipping_gap|money }} more for free standard delivery.</p>
+    {% endif %}
+    <a class="btn full" href="/checkout">Checkout — no payment</a>
+    <p class="muted small">Checkout collects a delivery address and ends at an order confirmation. No card, no wallet.</p>
+    <form action="/cart/promo" method="post" class="promo">
+      <label for="code">Promo code</label>
+      <div class="promo-row">
+        <input id="code" name="code" placeholder="WELCOME10" value="{{ promo.code if promo else '' }}">
+        <button class="btn ghost" type="submit">Apply</button>
+      </div>
+    </form>
+    {% if promo %}
+      <form action="/cart/promo" method="post" class="inline">
+        <input type="hidden" name="clear" value="1">
+        <p class="muted small">{{ promo.code }} applied — {{ promo.note }}.
+          <button class="linkish" type="submit">Remove</button></p>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

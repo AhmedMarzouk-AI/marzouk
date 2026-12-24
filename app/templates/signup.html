@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="auth">
+  <h1>Create an account</h1>
+  <p class="muted">An account keeps your orders in one place. It is not needed to buy.</p>
+  <form action="/signup" method="post" class="auth-form">
+    <label>Name
+      <input name="name" value="{{ values.name or '' }}" autocomplete="name" required>
+      {% if errors.name %}<span class="err">{{ errors.name }}</span>{% endif %}
+    </label>
+    <label>Email
+      <input name="email" type="email" value="{{ values.email or '' }}" autocomplete="email" required>
+      {% if errors.email %}<span class="err">{{ errors.email }}</span>{% endif %}
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+      {% if errors.password %}<span class="err">{{ errors.password }}</span>{% endif %}
+    </label>
+    <button class="btn full" type="submit">Create account</button>
+  </form>
+  <p class="muted small">Already registered? <a href="/login">Sign in</a>.</p>
+</section>
+{% endblock %}

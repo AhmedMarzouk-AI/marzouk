@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="account-head">
+  <div>
+    <p class="eyebrow">Account</p>
+    <h1>{{ user.name }}</h1>
+    <p class="muted">{{ user.email }} · joined {{ user.created|short_date }}</p>
+  </div>
+  <div class="account-actions">
+    <a class="btn ghost" href="/">Continue shopping</a>
+    <form action="/logout" method="post" class="inline"><button class="btn ghost" type="submit">Sign out</button></form>
+  </div>
+</section>
+
+<h2>Your orders</h2>
+{% if orders %}
+<table class="orders-table">
+  <thead><tr><th>Order</th><th>Placed</th><th>Total</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for order in orders %}
+    <tr>
+      <td><a href="/account/orders/{{ order.number }}">{{ order.number }}</a></td>
+      <td>{{ order.created|short_date }}</td>
+      <td>{{ order.total|money }}</td>
+      <td><span class="badge-status status-{{ order.status }}">{{ order.status }}</span></td>
+      <td><a href="/account/orders/{{ order.number }}">View</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">
+    <p>No orders yet.</p>
+    <a class="btn" href="/">Start shopping</a>
+  </div>
+{% endif %}
+{% endblock %}

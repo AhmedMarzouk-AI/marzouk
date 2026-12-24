@@ -1,0 +1,10 @@
+.git
+.venv
+__pycache__
+*.pyc
+data/marzouk.db
+data/marzouk.db-*
+data/.secret
+tests
+docs
+bench.json

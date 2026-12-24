@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/">Home</a> <span>/</span>
+  <a href="/c/{{ product.category }}">{{ category.name if category else product.category }}</a> <span>/</span>
+  <span>{{ product.title }}</span>
+</nav>
+
+{% if added %}<p class="notice good">Added to your basket. <a href="/cart">Go to basket →</a></p>{% endif %}
+
+<section class="pdp">
+  <div class="pdp-art">
+    <img src="/media/product/{{ product.sku }}.svg" alt="Generated artwork for {{ product.title }}"
+         width="800" height="800" decoding="async">
+    <p class="art-note">Placeholder artwork generated from the SKU — this demo uses no product photography.</p>
+  </div>
+
+  <div class="pdp-buy">
+    <p class="card-brand">{{ product.brand }}</p>
+    <h1>{{ product.title }}</h1>
+    <p class="pdp-rating">
+      <span class="stars">{{ product.rating|stars }}</span>
+      <a href="#reviews">{{ '%.1f'|format(product.rating) }} · {{ product.reviews }} reviews</a>
+      <span class="muted small">· {{ product.sku }}</span>
+    </p>
+    <p class="pdp-price">
+      <span class="price" data-price>{{ product.price|money }}</span>
+      {% if product.compare_at %}<s class="was">{{ product.compare_at|money }}</s>
+        <span class="save">Save {{ ((1 - product.price / product.compare_at) * 100)|round|int }}%</span>{% endif %}
+    </p>
+    <p class="muted small">VAT included. Delivery calculated at checkout, from E£60.</p>
+
+    <form action="/cart/add" method="post" class="buy-form" data-variant-form>
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <input type="hidden" name="variant_id" data-variant-input
+             value="{{ product.variants[0].id if product.variants else '' }}">
+      <input type="hidden" name="next" value="/p/{{ product.slug }}">
+      {% for axis, options in variant_options.items() %}
+        <label class="axis">
+          <span>{{ axis }}</span>
+          <select data-axis="{{ axis }}">
+            {% for option in options %}
+              <option value="{{ option.value }}" {% if not option.in_stock %}disabled{% endif %}>
+                {{ option.value }}{% if not option.in_stock %} — sold out{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+      {% endfor %}
+      <label class="axis qty">
+        <span>Quantity</span>
+        <select name="qty">
+          {% for n in range(1, 6) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="stock-line" data-stock-line>
+        {% if product.stock > 5 %}In stock — ships in {{ product.ships_in_days }} day{{ 's' if product.ships_in_days > 1 else '' }}
+        {% elif product.stock > 0 %}Only {{ product.stock }} left
+        {% else %}Out of stock{% endif %}
+      </p>
+      <button class="btn full" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>Add to basket</button>
+    </form>
+
+    <ul class="pdp-points">
+      {% for bullet in product.bullets %}<li>{{ bullet }}</li>{% endfor %}
+    </ul>
+    <dl class="pdp-meta">
+      <div><dt>Delivery</dt><dd>Standard E£60, free over E£1,500 · Express E£120</dd></div>
+      <div><dt>Returns</dt><dd>30 days, unopened</dd></div>
+      <div><dt>Payment</dt><dd>None — this demo stops at the order confirmation</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="pdp-detail">
+  <div>
+    <h2>About this product</h2>
+    {% for para in product.description %}<p>{{ para }}</p>{% endfor %}
+    {% if product.author %}<p class="muted">By {{ product.author }}.</p>{% endif %}
+  </div>
+  <div>
+    <h2>Specifications</h2>
+    <table class="specs">
+      <tbody>
+      {% for key, value in product.specs.items() %}
+        <tr><th scope="row">{{ key }}</th><td>{{ value }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="reviews" class="reviews">
+  <div class="reviews-head">
+    <h2>Customer reviews</h2>
+    <p class="muted small">Sample reviews generated for the demo.</p>
+  </div>
+  <div class="reviews-body">
+    <div class="reviews-score">
+      <p class="big-score">{{ '%.1f'|format(product.rating) }}</p>
+      <p class="stars">{{ product.rating|stars }}</p>
+      <p class="muted small">{{ product.reviews }} reviews</p>
+      {{ m.stars_bar(product.histogram, product.reviews) }}
+    </div>
+    <div class="reviews-list">
+      {% for review in product.samples %}
+        <article class="review">
+          <p class="review-meta"><strong>{{ review.author }}</strong> · <span class="stars">{{ review.rating|stars }}</span>
+            <span class="muted small">{{ review.date }}</span></p>
+          <p>{{ review.text }}</p>
+        </article>
+      {% else %}
+        <p class="muted">No written reviews yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{{ m.rail("You may also like", related, "/c/" ~ product.category, "More " ~ (category.name|lower if category else "products")) }}
+
+<script type="application/json" data-variants>{{ variants_json|safe }}</script>
+{% endblock %}

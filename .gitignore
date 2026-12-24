@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/marzouk.db
+data/marzouk.db-shm
+data/marzouk.db-wal
+data/.secret
+.pytest_cache/
+bench.json
+.DS_Store
