@@ -33,13 +33,25 @@ FULL = 800
 VERSION = "2"
 
 
+def _key(sku: str) -> str | None:
+    """The photo key for a SKU.
+
+    A basket line carries the variant SKU (`...-01`), which is not in the index:
+    the picture is the product's, so fall back to the SKU without the suffix.
+    """
+    key = BY_SKU.get(sku)
+    if key is None and "-" in sku:
+        key = BY_SKU.get(sku.rsplit("-", 1)[0])
+    return key
+
+
 def photo_url(sku: str, size: int = GRID) -> str:
     """The URL of the licensed photograph for this SKU.
 
     Falls back to the drawn artwork for any SKU without a photo, so a missing
     entry never becomes a broken image.
     """
-    key = BY_SKU.get(sku)
+    key = _key(sku)
     if not key:
         return f"/media/product/{sku}.svg"
     suffix = "" if size >= FULL else f"-{size}"

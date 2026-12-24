@@ -104,3 +104,11 @@ def first_title() -> str:
 def html_escape(value: str) -> str:
     import html
     return html.escape(value, quote=True)
+
+
+def test_variant_skus_resolve_to_the_product_photo():
+    """A basket line carries the variant SKU; it must still show a photograph."""
+    variants = [v["sku"] for p in SEED["products"] for v in p["variants"]][:500]
+    assert variants
+    broken = [sku for sku in variants if photos.photo_url(sku).endswith(".svg")]
+    assert broken == []
