@@ -11,8 +11,9 @@
   <div class="card-body">
     <p class="card-brand">{{ p.brand }}</p>
     <h3 class="card-title"><a href="/p/{{ p.slug }}">{{ p.title }}</a></h3>
-    <p class="card-rating"><span class="stars" aria-hidden="true">{{ p.rating|stars }}</span>
-      <span class="muted small">{{ '%.1f'|format(p.rating) }} · {{ p.reviews }} reviews</span></p>
+    <p class="card-rating">{% if p.reviews %}<span class="stars" aria-hidden="true">{{ p.rating|stars }}</span>
+      <span class="muted small">{{ '%.1f'|format(p.rating) }} · {{ p.reviews }} reviews</span>{% else %}
+      <span class="muted small">No reviews yet</span>{% endif %}</p>
     <p class="card-price">
       <span class="price">{{ p.price|money }}</span>
       {% if p.compare_at %}<s class="was">{{ p.compare_at|money }}</s>{% endif %}

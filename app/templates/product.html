@@ -19,8 +19,12 @@
     <p class="card-brand">{{ product.brand }}</p>
     <h1>{{ product.title }}</h1>
     <p class="pdp-rating">
+      {% if product.reviews %}
       <span class="stars">{{ product.rating|stars }}</span>
       <a href="#reviews">{{ '%.1f'|format(product.rating) }} · {{ product.reviews }} reviews</a>
+      {% else %}
+      <a href="#reviews" class="muted small">No reviews yet</a>
+      {% endif %}
       <span class="muted small">· {{ product.sku }}</span>
     </p>
     <p class="pdp-price">
@@ -100,10 +104,14 @@
   </div>
   <div class="reviews-body">
     <div class="reviews-score">
+      {% if product.reviews %}
       <p class="big-score">{{ '%.1f'|format(product.rating) }}</p>
       <p class="stars">{{ product.rating|stars }}</p>
       <p class="muted small">{{ product.reviews }} reviews</p>
       {{ m.stars_bar(product.histogram, product.reviews) }}
+      {% else %}
+      <p class="muted small">This one has not been reviewed yet.</p>
+      {% endif %}
     </div>
     <div class="reviews-list">
       {% for review in product.samples %}
