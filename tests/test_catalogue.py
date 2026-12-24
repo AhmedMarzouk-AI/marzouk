@@ -58,6 +58,19 @@ def test_committed_seed_matches_generator():
     assert on_disk["categories"] == regenerated["categories"]
 
 
+def test_every_svg_is_valid_xml():
+    """An unescaped '&' in a brand name once broke the artwork for a whole category."""
+    import xml.etree.ElementTree as ET
+
+    from app.imaging import category_banner, product_art
+
+    for product in build_catalogue()["products"]:
+        svg = product_art(product["sku"], product["category"], 200, product["brand"])
+        ET.fromstring(svg)  # raises if the markup is not well-formed
+    for slug, name, hue in (("home", "Home", 26), ("kitchen", "Kitchen", 10)):
+        ET.fromstring(category_banner(slug, name, hue))
+
+
 def test_database_loaded_every_product():
     assert db.stats()["products"] == len(build_catalogue()["products"])
     assert db.stats()["variants"] > 1000

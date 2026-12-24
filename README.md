@@ -105,7 +105,7 @@ Other measured facts:
 
 - Catalogue generation: **0.06 s** for 895 products; SQLite build from the seed: **0.31 s**.
 - `data/seed.json` is **2.5 MB**; the built database is **3.3 MB**.
-- 38 tests, all passing, in about 1.5 s (`python -m pytest -q`).
+- 39 tests, all passing, in about 2 s (`python -m pytest -q`).
 - 500 distinct SVGs generate in under 10 ms; they are cached per process with `lru_cache`.
 
 ## Running it
@@ -196,7 +196,7 @@ app/
 data/seed.json       the committed catalogue
 docs/screenshots/    the screenshots in this README
 scripts/bench.py     the benchmark behind the numbers above
-tests/               38 tests: catalogue, search, storefront flows, admin
+tests/               39 tests: catalogue, search, storefront flows, admin
 ```
 
 ## What this deliberately gives up

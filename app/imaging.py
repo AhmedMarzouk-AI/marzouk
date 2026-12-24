@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 from functools import lru_cache
+from xml.sax.saxutils import escape
 
 GLYPHS: dict[str, str] = {
     "electronics": '<rect x="18" y="26" width="64" height="40" rx="4"/>'
@@ -104,7 +105,7 @@ def product_art(sku: str, category: str, hue: int, brand: str) -> str:
                  f'fill="{accent}" opacity="0.15"/>'
                  f'<g transform="translate(400 380) scale(3.6) rotate({rotate:.1f}) translate(-50 -50)">{glyph}</g>')
 
-    label = brand.upper()[:22]
+    label = escape(brand.upper()[:22])
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="{label} product artwork">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0.5" y2="1">
@@ -136,7 +137,7 @@ def category_banner(slug: str, name: str, hue: int) -> str:
     glyph = GLYPHS.get(slug, FALLBACK_GLYPH)
     ink = f"hsl({hue:.0f} 34% 22%)"
     accent = f"hsl({(hue + 165) % 360:.0f} 40% 58%)"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="{name} artwork">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="{escape(name)} artwork">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="hsl({hue:.0f} 34% 92%)"/><stop offset="1" stop-color="hsl({hue + 18:.0f} 28% 82%)"/>
 </linearGradient></defs>
