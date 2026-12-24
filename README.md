@@ -153,7 +153,7 @@ clock from the client, so they include the HTTP round trip on localhost.
 Other measured facts:
 
 - Catalogue generation: **0.18 s** for 2,890 products; SQLite build from the seed: **0.81 s**.
-- `data/seed.json` is **8.0 MB**; the seeded orders are **0.5 MB**; the built database is **10 MB**.
+- `data/seed.json` is **8.3 MB**; the seeded orders are **1.2 MB**; the built database is **11.1 MB**.
 - 45 tests, all passing, in about 4 s (`python -m pytest -q`).
 - 500 distinct SVGs generate in under 10 ms; they are cached per process with `lru_cache`.
 
