@@ -17,13 +17,14 @@ from urllib.parse import urlencode
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, PlainTextResponse,
+                               RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.gzip import GZipMiddleware
 
 from . import cart as cart_mod
-from . import catalogue, db, imaging, security
+from . import catalogue, db, imaging, photos, security
 
 BASE_DIR = Path(__file__).resolve().parent
 APP_NAME = "Marzouk"
@@ -69,6 +70,8 @@ templates.env.filters["money"] = money
 templates.env.filters["short_date"] = short_date
 templates.env.filters["stars"] = stars
 templates.env.filters["num"] = lambda value: f"{int(value):,}"
+templates.env.filters["photo"] = photos.photo_url
+templates.env.globals["dept_banner"] = photos.banner_url
 templates.env.globals["app_name"] = APP_NAME
 templates.env.globals["statuses"] = ORDER_STATUSES
 
@@ -198,7 +201,7 @@ def category_page(request: Request, slug: str):
                   heading=category["name"], blurb=category["blurb"], category=category,
                   results=results, sorts=catalogue.SORTS, base_url=f"/c/{slug}",
                   active_brands=brands, filters=_filters_from(qp),
-                  banner=f"/media/category/{slug}.svg", search_query="",
+                  banner=photos.banner_url(slug) or f"/media/category/{slug}.svg", search_query="",
                   shelves=catalogue.shelves(slug), active_shelf=qp.get("sub", ""))
 
 
@@ -260,6 +263,32 @@ def product_image(sku: str):
     svg = imaging.product_art(row["sku"], row["category"], row["hue"], row["brand"],
                               row["title"], row["subcategory"])
     return _svg_response(svg, etag=f"{row['sku']}-v2")
+
+
+PHOTO_NAME = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*-\d+(?:-\d+)?$")
+MEDIA_CACHE = {"Cache-Control": "public, max-age=604800, immutable"}
+
+
+@app.get("/media/p/{name}.webp")
+def product_photo(name: str):
+    """A licensed product photograph (400px grid size, or the 800px original)."""
+    if not PHOTO_NAME.match(name):
+        return PlainTextResponse("not found", status_code=404)
+    path = BASE_DIR / "static" / "img" / "p" / f"{name}.webp"
+    if not path.is_file():
+        return PlainTextResponse("not found", status_code=404)
+    return FileResponse(path, media_type="image/webp", headers=MEDIA_CACHE)
+
+
+@app.get("/media/b/{name}.webp")
+def department_photo(name: str):
+    """A wide department photograph (1200px, or the 600px band)."""
+    if not PHOTO_NAME.match(name):
+        return PlainTextResponse("not found", status_code=404)
+    path = BASE_DIR / "static" / "img" / "b" / f"{name}.webp"
+    if not path.is_file():
+        return PlainTextResponse("not found", status_code=404)
+    return FileResponse(path, media_type="image/webp", headers=MEDIA_CACHE)
 
 
 @app.get("/media/category/{slug}.svg")

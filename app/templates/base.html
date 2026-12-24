@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title or "Marzouk" }}</title>
-<meta name="description" content="Marzouk is a demo store: {{ product_total }} invented products across 14 departments. No payments, ever.">
+<meta name="description" content="Marzouk — {{ product_total }} products across {{ categories|length }} departments: electronics, groceries, home, clothing, books, tools and more. Delivered across Egypt.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -12,7 +12,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="ticker">
   <div class="wrap">
-    <span>Demo storefront — no payment step, no card fields, ever</span>
+    <span>Delivery across Egypt in 2–4 days · order before 2pm for next-day dispatch</span>
     <span class="ticker-right">Free delivery over E£1,500 · Cairo warehouse · 30-day returns</span>
   </div>
 </div>
@@ -58,9 +58,9 @@
   <div class="wrap foot-grid">
     <div>
       <p class="foot-brand">Marzouk<span class="dot">.</span></p>
-      <p class="muted">A demo storefront built as a portfolio project: FastAPI, Jinja2 and one SQLite file.
-      {{ product_total|num }} products across {{ categories|length }} departments. Every brand, product name,
-      description and image is generated demo data, not a real catalogue.</p>
+      <p class="muted">A portfolio build: FastAPI, Jinja2 and one SQLite file.
+      {{ product_total|num }} products across {{ categories|length }} departments.</p>
+      <p class="muted small">A portfolio build. The catalogue is generated and no orders are placed.</p>
     </div>
     <div>
       <h3>Shop</h3>
@@ -71,19 +71,19 @@
       <ul>{% for c in categories[7:] %}<li><a href="/c/{{ c.slug }}">{{ c.name }}</a></li>{% endfor %}</ul>
     </div>
     <div>
-      <h3>This demo</h3>
+      <h3>The shop</h3>
       <ul>
         <li><a href="/cart">Basket</a></li>
         <li><a href="/account">Orders</a></li>
         <li><a href="/admin">Store admin</a></li>
         <li><a href="/healthz">Health check</a></li>
       </ul>
-      <p class="muted small">No payments are taken. There is no card field anywhere in this codebase.</p>
+      <p class="muted small">Cairo warehouse · 30-day returns · free delivery over E£1,500</p>
     </div>
   </div>
   <div class="wrap foot-base">
-    <span>© {{ year }} Marzouk demo</span>
-    <span>Prices in Egyptian pounds, generated for demonstration.</span>
+    <span>© {{ year }} Marzouk</span>
+    <span>Prices in Egyptian pounds, VAT included.</span>
   </div>
 </footer>
 <script src="/static/app.js" defer></script>

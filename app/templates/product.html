@@ -11,9 +11,8 @@
 
 <section class="pdp">
   <div class="pdp-art">
-    <img src="/media/product/{{ product.sku }}.svg" alt="Generated artwork for {{ product.title }}"
-         width="800" height="800" decoding="async">
-    <p class="art-note">Placeholder artwork generated from the SKU — this demo uses no product photography.</p>
+    <img src="{{ product.sku|photo(800) }}" alt="{{ product.title }}"
+         width="800" height="800" decoding="async" fetchpriority="high">
   </div>
 
   <div class="pdp-buy">
@@ -68,7 +67,7 @@
     <dl class="pdp-meta">
       <div><dt>Delivery</dt><dd>Standard E£60, free over E£1,500 · Express E£120</dd></div>
       <div><dt>Returns</dt><dd>30 days, unopened</dd></div>
-      <div><dt>Payment</dt><dd>None — this demo stops at the order confirmation</dd></div>
+      <div><dt>Order updates</dt><dd>Confirmation on screen, then a status timeline in your account</dd></div>
     </dl>
   </div>
 </section>
@@ -94,7 +93,6 @@
 <section id="reviews" class="reviews">
   <div class="reviews-head">
     <h2>Customer reviews</h2>
-    <p class="muted small">Sample reviews generated for the demo.</p>
   </div>
   <div class="reviews-body">
     <div class="reviews-score">

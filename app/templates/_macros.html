@@ -1,7 +1,7 @@
 {% macro product_card(p, category_name=None) %}
 <article class="card" data-product="{{ p.id }}">
   <a class="card-art" href="/p/{{ p.slug }}">
-    <img src="/media/product/{{ p.sku }}.svg" alt="" width="400" height="400" loading="lazy" decoding="async">
+    <img src="{{ p.sku|photo(400) }}" alt="{{ p.title }}" width="400" height="400" loading="lazy" decoding="async">
     {% if p.badges %}
       <span class="badges">
       {% for b in p.badges %}<span class="badge badge-{{ b }}">{{ {'deal':'Sale','new':'New','bestseller':'Bestseller'}.get(b, b) }}</span>{% endfor %}

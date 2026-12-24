@@ -14,7 +14,7 @@
       <tbody>
       {% for item in items %}
         <tr>
-          <td class="cart-thumb"><img src="/media/product/{{ item.sku }}.svg" alt="" width="96" height="96" loading="lazy"></td>
+          <td class="cart-thumb"><img src="{{ item.sku|photo(400) }}" alt="{{ item.title }}" width="96" height="96" loading="lazy"></td>
           <td>
             <a class="cart-title" href="/p/{{ item.slug }}">{{ item.title }}</a>
             <p class="muted small">{{ item.brand }}{% if item.label %} · {{ item.label }}{% endif %}</p>

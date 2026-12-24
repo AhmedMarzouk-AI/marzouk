@@ -4,7 +4,7 @@
   <p class="eyebrow">Order confirmed</p>
   <h1>Thank you, {{ order.name.split(' ')[0] }}.</h1>
   <p class="lede">Order <strong>{{ order.number }}</strong> was placed on {{ order.created|short_date }}.
-    A confirmation would go to {{ order.email }} in a real shop; here it stays in the demo database.</p>
+    Keep this number for reference — the same order is in your account, with its status.</p>
   <p class="badge-status status-{{ order.status }}">Status: {{ order.status }}</p>
 </section>
 
@@ -16,7 +16,7 @@
       <tbody>
       {% for item in items %}
         <tr>
-          <td><img src="/media/product/{{ item.sku }}.svg" alt="" width="64" height="64" loading="lazy"></td>
+          <td><img src="{{ item.sku|photo(400) }}" alt="{{ item.title }}" width="64" height="64" loading="lazy"></td>
           <td><a href="/p/{{ item.slug }}">{{ item.title }}</a>
             {% if item.options %}<p class="muted small">{{ item.options }}</p>{% endif %}
             <p class="muted small">SKU {{ item.sku }}</p></td>

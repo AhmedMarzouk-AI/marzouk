@@ -134,8 +134,12 @@ main { padding: 32px 24px 64px; min-height: 50vh; }
   transition: transform .15s ease, box-shadow .15s ease;
 }
 .dept:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.dept-photo { padding: 0; overflow: hidden; background: var(--card); border-color: var(--line); }
+.dept-img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; display: block; border-bottom: 1px solid var(--line); }
+.dept-photo .dept-name { padding: 10px 14px 0; }
 .dept-name { display: block; font-family: var(--serif); font-size: 1.05rem; }
 .dept-count { display: block; margin-top: 6px; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: hsl(var(--hue) 20% 34%); }
+.dept-photo .dept-count { padding: 0 14px 12px; margin-top: 2px; }
 
 /* ---------- rails and cards ---------- */
 .rail { margin-bottom: 52px; }
@@ -200,7 +204,7 @@ main { padding: 32px 24px 64px; min-height: 50vh; }
 .crumbs { font-size: .8rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
 .crumbs a:hover { color: var(--accent-ink); }
 .pdp { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: start; margin-bottom: 56px; }
-.pdp-art img { width: 100%; border-radius: var(--radius); border: 1px solid var(--line); background: #f4efe6; }
+.pdp-art img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: #f4efe6; }
 .art-note { font-size: .74rem; color: var(--muted); margin-top: 10px; }
 .pdp-buy h1 { margin-bottom: .3em; }
 .pdp-rating { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -390,7 +394,7 @@ main { padding: 26px 24px 72px; }
 .shop-head h1 { margin-bottom: .18em; }
 .shop-head .lede { margin-bottom: .5em; }
 .shop-meta { font-size: .82rem; letter-spacing: .04em; color: var(--muted); margin: 0; }
-.shop-banner { width: 420px; max-width: 100%; border-radius: var(--radius); }
+.shop-banner { width: 460px; max-width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
 
 .shelves {
   display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 18px; scrollbar-width: none;
