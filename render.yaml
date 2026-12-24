@@ -1,0 +1,19 @@
+# Render blueprint for the Marzouk storefront.
+# A plain Python web service: no Docker, no database service, no extra services.
+# The SQLite catalogue is built from the committed data/seed.json on first start,
+# and Render's filesystem is writable (ephemeral), so nothing else is needed.
+services:
+  - type: web
+    name: marzouk-store
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    # Bind to the port Render assigns; do not hardcode 7860 (that is the
+    # Hugging Face Dockerfile, which is not used here).
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      # The app was developed and tested on Python 3.12 (see Dockerfile).
+      - key: PYTHON_VERSION
+        value: 3.12.7
