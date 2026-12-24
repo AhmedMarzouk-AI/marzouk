@@ -18,6 +18,9 @@ import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
+from .imaging import choose_object
+from .noun_objects import NOUN_OBJECTS
+from .specs_data import OBJECT_SPECS
 from .catalogue_data import CATEGORIES, COUNTS, EXTRA_BRANDS, EXTRA_NOUNS
 
 MASTER_SEED = 20261224
@@ -212,8 +215,12 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
     features = rng.sample(sub["features"], k=min(len(sub["features"]), rng.randint(4, 6)))
     bullets = [_title_case_feature(f) for f in features]
 
+    # Specs come from the object type, not the subcategory: a slow cooker and a
+    # toaster share a shelf, and they do not share a capacity.
+    object_type = NOUN_OBJECTS.get(noun) or choose_object(display, sub["name"], cat["slug"])
+    vocabulary = OBJECT_SPECS.get(object_type, sub["specs"])
     specs: dict[str, str] = {}
-    for key, options in sub["specs"].items():
+    for key, options in vocabulary.items():
         specs[key] = rng.choice(options)
     for key, options in COMMON_SPECS.get(cat["slug"], {}).items():
         if key not in specs:
@@ -296,6 +303,7 @@ def build_product(cat: dict, sub: dict, index: int) -> dict:
         "summary": bullets[0] + " · " + bullets[1] if len(bullets) > 1 else bullets[0],
         "description": [p1, p2],
         "bullets": bullets,
+        "object": object_type,
         "specs": specs,
         "price": price,
         "compare_at": compare_at,

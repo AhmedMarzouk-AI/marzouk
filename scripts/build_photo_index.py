@@ -43,7 +43,8 @@ def build() -> dict:
     by_sku: dict[str, str] = {}
     missing: set[str] = set()
     for product in seed["products"]:
-        obj = choose_object(product["title"], product.get("subcategory", ""), product["category"])
+        obj = product.get("object") or choose_object(product["title"], product.get("subcategory", ""),
+                                                     product["category"])
         pool = pools.get(obj)
         if not pool:
             missing.add(obj)
