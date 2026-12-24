@@ -1,7 +1,11 @@
 """End-to-end behaviour through the HTTP surface: browse, basket, order, admin."""
 
 import html
+import json
 import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 import pytest
 from fastapi.testclient import TestClient
@@ -227,3 +231,23 @@ def test_404_page(client):
     response = client.get("/this/does/not/exist")
     assert response.status_code == 404
     assert "not on the shelf" in response.text
+
+
+def test_single_variant_product_keeps_its_buy_box(client):
+    """A product with no axes must still render a usable buy box.
+
+    The product page ships its variant list to the browser, and the picker used
+    to blank the stock line and disable the button when a product had no axes to
+    choose from. 1,016 of the catalogue's products carry no variant rows at all,
+    so that turned a third of the shop unbuyable on page load.
+    """
+    seed = json.loads((ROOT / "data" / "seed.json").read_text(encoding="utf-8"))
+    single = next(
+        p for p in seed["products"]
+        if not p["variants"] and p["stock"] > 0
+    )
+    body = client.get(f"/p/{single['slug']}").text
+    assert "That combination is not available" not in body
+    assert "data-stock-line" in body
+    assert "In stock" in body or "left" in body
+    assert '<button class="btn full" type="submit" >Add to basket</button>' in body

@@ -21,6 +21,12 @@
     var selects = Array.prototype.slice.call(form.querySelectorAll("select[data-axis]"));
 
     function pick() {
+      /* Single-variant products have no axes to choose: keep the server-rendered
+         price, stock line and button state instead of blanking them out. */
+      if (!selects.length) {
+        if (variants.length === 1 && hidden) hidden.value = variants[0].id;
+        return;
+      }
       var chosen = {};
       selects.forEach(function (s) { chosen[s.getAttribute("data-axis")] = s.value; });
       var match = variants.filter(function (v) {
