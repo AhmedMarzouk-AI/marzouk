@@ -113,3 +113,24 @@ def test_the_template_marks_the_same_option_the_script_will_pick(crawled):
             if marked and marked != [opening]:
                 problems.append(f"{product['sku']} {axis}: marked {marked}, browser opens on {opening}")
     assert problems == [], problems[:10]
+
+
+def test_no_star_rating_without_reviews(crawled):
+    """A rating needs reviews behind it.
+
+    398 products carried a rating with a zero review count, which reads as a
+    bug to anyone who looks twice. The template hides the rating when the count
+    is zero; this walks the whole catalogue so the rule cannot be applied to
+    some products and forgotten for others.
+    """
+    problems = []
+    for product, body in crawled:
+        if product["reviews"]:
+            continue
+        rating = re.search(r'<p class="pdp-rating">(.*?)</p>', body, re.S)
+        block = rating.group(1) if rating else ""
+        if "stars" in block or re.search(r"\b0 reviews", block):
+            problems.append(f"{product['sku']} {product['title']}: shows a rating with no reviews")
+        if re.search(r'class="stars"[\s\S]{0,80}?\b0 reviews', body):
+            problems.append(f"{product['sku']} {product['title']}: a card shows a rating with no reviews")
+    assert problems == [], problems[:10]
