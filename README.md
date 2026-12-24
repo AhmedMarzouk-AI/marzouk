@@ -161,7 +161,7 @@ on every start, so the container is stateless.
    `deploy/huggingface/README.md`:
 
    ```bash
-   git remote add space https://huggingface.co/spaces/<user>/marzouk
+   git remote add space https://huggingface.co/spaces/USERNAME/marzouk
    git push space main
    ```
 
@@ -172,7 +172,7 @@ on every start, so the container is stateless.
 ```bash
 pip install huggingface_hub
 huggingface-cli login          # or: export HF_TOKEN=hf_...
-python scripts/deploy_space.py --user <user> --space marzouk
+python scripts/deploy_space.py --user USERNAME --space marzouk
 ```
 
 `scripts/deploy_space.py` creates the Space if it is missing, uploads the application tree and
